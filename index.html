@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2347">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trésorerie CEDS">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Trésorerie de la promotion</title>
+<!-- La feuille de style ci-dessous définit l'apparence de l'application : couleurs, tableaux, formulaires et adaptation aux petits écrans. -->
+<style>
+:root{--marine:#0f2347;--prim:#183a73;--or:#c9a24b;--fond:#f1f4f9;--carte:#fff;--encre:#14213d;--doux:#64708a;--trait:#e1e6ee;--ent:#0b7a6e;--sor:#c0392b;--surf:#f6f8fc;--zebra:#fafbfd;--ombre:0 1px 2px #0f234710,0 6px 18px #0f23470f}
+@media(prefers-color-scheme:dark){:root{--prim:#3f73d9;--fond:#0e121a;--carte:#171d29;--encre:#e8ecf4;--doux:#96a2ba;--trait:#2a3447;--ent:#4fd1bd;--sor:#ff8f7a;--surf:#1d2535;--zebra:#1a2130;--ombre:0 1px 2px #0006,0 6px 18px #0004}}
+*{box-sizing:border-box}
+body{margin:0;display:flex;height:100vh;background:var(--fond);color:var(--encre);font:14px/1.5 "Segoe UI",Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+/* Barre latérale */
+aside{width:250px;flex:none;background:linear-gradient(180deg,var(--marine),#0a1730);color:#dfe6f5;padding:22px 16px;display:flex;flex-direction:column;gap:20px;box-shadow:2px 0 14px #0003}
+.marque{display:flex;gap:12px;align-items:center;padding:2px 6px 16px;border-bottom:1px solid #ffffff1f}
+.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#e6c97f,var(--or));color:var(--marine);display:grid;place-items:center;font:700 23px Georgia,serif;box-shadow:0 4px 10px #0004}
+.marque h1{font:600 20px/1.1 Georgia,serif;margin:0;color:#fff}.marque small{color:#aebbd6;font-size:12px}
+.etiq{margin:0 0 6px 10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7f8fb2}
+aside button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:inherit;padding:10px 12px;border-radius:10px;font:inherit;cursor:pointer;transition:background .15s}
+aside button:hover{background:#ffffff14}
+nav button::before{width:22px;text-align:center;font-size:16px;opacity:.9}
+nav [data-v=maj]::before{content:"✎"}nav [data-v=consult]::before{content:"⌕"}nav [data-v=recap]::before{content:"▥"}
+nav button.on{background:#ffffff1f;color:#fff;font-weight:600;box-shadow:inset 3px 0 0 var(--or)}
+aside .pay{justify-content:center;background:linear-gradient(135deg,#e6c97f,var(--or));color:var(--marine);font-weight:700;box-shadow:0 6px 16px #0004}
+aside .pay:hover{background:linear-gradient(135deg,#eed089,#d2ab55)}
+.outils{margin-top:auto;border-top:1px solid #ffffff1f;padding-top:14px;font-size:13px}
+.outils button{color:#c5d0e8;padding:8px 12px}
+#pied{display:block;margin-top:8px;padding:0 10px;opacity:.55;font-size:11px;word-break:break-all}
+/* Contenu */
+main{flex:1;overflow:auto;padding:28px 34px}
+button{font:inherit;font-weight:500;cursor:pointer;border:1px solid var(--trait);background:var(--carte);color:var(--encre);padding:7px 14px;border-radius:9px;transition:border-color .15s,box-shadow .15s,background .15s}
+button:hover{border-color:var(--prim);box-shadow:0 2px 8px #0f23471a}
+button.p{background:var(--prim);color:#fff;border-color:var(--prim);font-weight:600}button.p:hover{filter:brightness(1.12)}
+button.d{color:var(--sor)}button.d:hover{border-color:var(--sor);background:color-mix(in srgb,var(--sor) 10%,transparent)}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.onglets,.filtres,.barre{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:end}
+.onglets{align-items:center}.esp{flex:1}
+.onglets [data-a=sous],.onglets [data-a=cs]{background:transparent;border-color:transparent;color:var(--doux);font-weight:600;padding:8px 16px;border-radius:99px}
+.onglets [data-a=sous]:hover,.onglets [data-a=cs]:hover{background:var(--surf);box-shadow:none}
+.onglets .on{background:var(--prim)!important;color:#fff!important}
+.filtres{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:14px 16px;box-shadow:var(--ombre)}
+.filtres label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--doux)}
+input,select,textarea{font:inherit;padding:7px 10px;border:1px solid var(--trait);border-radius:9px;background:var(--carte);color:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--prim);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--prim) 22%,transparent)}
+/* Indicateurs */
+.cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:22px}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:14px;padding:14px 18px;box-shadow:var(--ombre)}
+.carte span{display:block;color:var(--doux);font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase}
+.carte b{display:block;margin-top:4px;font-size:24px;font-weight:700}
+.carte.s{background:linear-gradient(135deg,var(--marine),#1d3d78);border-color:transparent;color:#fff}
+.carte.s span{color:#b9c6e2}.carte.s b{color:#fff}.carte.s b.pos{color:#8ff0d4}.carte.s b.neg{color:#ffb4a2}
+.pos{color:var(--ent)}.neg{color:var(--sor)}
+/* Tableaux */
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--carte);border:1px solid var(--trait);border-radius:14px;box-shadow:var(--ombre);overflow:hidden;margin-bottom:26px}
+th{text-align:left;background:var(--surf);color:var(--doux);font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:12px 14px;border-bottom:1px solid var(--trait)}
+td{padding:10px 14px;border-bottom:1px solid var(--trait)}tr:last-child td{border-bottom:0}
+tr:nth-child(even) td{background:var(--zebra)}tr:hover td{background:color-mix(in srgb,var(--prim) 7%,var(--carte))}
+td button{padding:4px 10px;font-size:12px}td .c{display:block;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n{text-align:right}
+td b{font-weight:600;font-size:12px;padding:3px 11px;border-radius:99px}
+td b.pos{background:color-mix(in srgb,var(--ent) 15%,transparent)}td b.neg{background:color-mix(in srgb,var(--sor) 15%,transparent)}
+.bar{min-width:150px}.bar i{display:block;height:8px;margin:3px 0;border-radius:4px}.bar .e{background:var(--ent)}.bar .s{background:var(--sor)}
+h2{display:flex;align-items:center;gap:10px;font:600 18px Georgia,serif;margin:28px 0 12px}
+h2::before{content:"";width:4px;height:20px;border-radius:2px;background:var(--or)}
+.vide{padding:32px;text-align:center;color:var(--doux);background:var(--carte);border:1px dashed var(--trait);border-radius:14px;margin-bottom:26px}
+.note{margin:0 0 14px;padding:10px 14px;background:color-mix(in srgb,var(--or) 14%,var(--carte));border-left:4px solid var(--or);border-radius:8px}
+/* Fenêtres */
+#entete{display:none}#entete h1{font:600 22px Georgia,serif;margin:0}#entete h2{font:600 16px Georgia,serif;margin:2px 0;display:block}#entete h2::before{display:none}#entete p{margin:0 0 12px;color:#555}
+#modal{display:none;position:fixed;inset:0;background:#0a142873;backdrop-filter:blur(3px);align-items:center;justify-content:center}#modal.on{display:flex}
+.boite{background:var(--carte);padding:26px;border-radius:18px;width:min(480px,92vw);max-height:90vh;overflow:auto;box-shadow:0 24px 70px #0006}
+.boite h3{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--trait);font:600 20px Georgia,serif}
+form label{display:flex;flex-direction:column;gap:4px;margin-bottom:11px;font-size:12px;font-weight:600;color:var(--doux)}
+form label input,form label select,form label textarea{font-weight:400;color:var(--encre)}
+.btns{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.err{color:var(--sor);margin:0;min-height:1em;font-weight:500}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--marine);color:#fff;padding:12px 18px;border-radius:12px;border-left:4px solid var(--or);box-shadow:0 10px 30px #0005;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;max-width:440px}
+#toast.on{opacity:1;transform:none}#toast.er{background:var(--sor);border-left-color:#fff}
+/* Accueil */
+.accueil{max-width:500px;margin:9vh auto;text-align:center;background:var(--carte);border:1px solid var(--trait);border-radius:20px;padding:40px 38px;box-shadow:var(--ombre)}
+.accueil::before{content:"T";display:grid;place-items:center;width:58px;height:58px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(135deg,#e6c97f,var(--or));color:var(--marine);font:700 30px Georgia,serif}
+.accueil h2{display:block;font-size:26px;margin:0 0 10px}.accueil h2::before{display:none}.accueil p{color:var(--doux)}
+.accueil button{display:block;width:100%;margin:10px 0;padding:13px;font-size:15px}
+@media print{#entete{display:block;border-bottom:2px solid #0f2347;margin-bottom:14px}aside,.barre,.filtres,.onglets,#toast,button{display:none!important}body{display:block;height:auto;background:#fff}main{overflow:visible;padding:0}table,.carte{box-shadow:none}.carte.s{background:#fff;border-color:#999;color:#000}.carte.s span{color:#444}.carte.s b{color:#000!important}h2::before{display:none}tr:nth-child(even) td{background:none}}
+/* Sur téléphone (écran de 760 px ou moins), le menu passe en bas et les cartes/tableaux s'adaptent à la largeur disponible. */
+#mobileTools{display:none}
+#mobileTools[hidden]{display:none!important}
+
+/* Adaptation PWA iPhone/iPad : navigation basse, zones tactiles et encoche iOS. */
+@media(max-width:760px){
+ body{display:block;height:100dvh;min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom));overflow:hidden}
+ aside{position:fixed;z-index:20;left:0;right:0;bottom:0;width:100%;height:auto;padding:7px 8px calc(7px + env(safe-area-inset-bottom));display:block;background:var(--marine);box-shadow:0 -4px 18px #0003}
+ aside .marque,aside>div:not(:first-child),aside>.pay,aside .outils{display:none}
+ aside>div:nth-child(2){display:block;margin:0}
+ aside .etiq{display:none}
+ aside nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+ aside nav button{justify-content:center;text-align:center;display:flex;flex-direction:column;gap:3px;padding:8px 3px;font-size:11px;min-height:54px}
+ nav button::before{font-size:18px}
+ nav button.on{box-shadow:inset 0 3px 0 var(--or);background:#ffffff1f}
+ main{height:100dvh;overflow:auto;padding:58px 13px calc(28px + env(safe-area-inset-bottom))}
+ .accueil{margin:4vh auto;padding:28px 20px}
+ .cartes{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+ .carte{padding:12px}.carte b{font-size:20px}
+ .filtres{padding:11px;gap:8px}
+ table{display:block;overflow-x:auto;white-space:nowrap}
+ .boite{width:calc(100vw - 24px);max-height:84dvh;padding:20px}
+ #toast{left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));max-width:none}
+ #mobileTools{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:10px;z-index:30;display:flex;justify-content:flex-end;gap:7px;padding:6px;background:var(--fond);border-radius:12px;box-shadow:var(--ombre)}
+ #mobileTools button{font-size:12px;padding:6px 10px;min-height:36px}
+ button,input,select,textarea{min-height:40px}
+}
+@media(min-width:761px) and (max-width:1000px){aside{width:210px}main{padding:22px}}
+
+</style>
+</head>
+<body>
+<aside>
+  <div class="marque"><span class="logo">T</span><div><h1>Trésorerie</h1><small>de la 23&deg; promotion CEDS</small></div></div>
+  <div>
+    <p class="etiq">Menu</p>
+    <nav>
+      <button data-a="menu" data-v="maj">Mise à jour</button>
+      <button data-a="menu" data-v="consult">Consultation</button>
+      <button data-a="menu" data-v="recap">Récapitulation</button>
+    </nav>
+  </div>
+  <button class="pay" data-a="payer">＋ Enregistrer un paiement</button>
+  <div class="outils">
+    <p class="etiq">Fichier</p>
+    <button data-a="copie">Exporter le fichier Excel…</button>
+    <button data-a="restaurer">Restaurer…</button>
+    <button data-a="relire">Relire le fichier Excel</button>
+    <small id="pied"></small>
+  </div>
+</aside>
+<div id="entete"></div>
+<main id="contenu"></main>
+<div id="modal"></div><div id="toast"></div><div id="mobileTools"><button data-a="restaurer">Importer Excel</button><button class="p" data-a="copie">Exporter Excel</button></div><input id="fichierExcel" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<script>
+/*LIB — lecture/écriture .xlsx sans bibliothèque*/
+const te=new TextEncoder(),td=new TextDecoder();
+const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=-1;for(const x of b)c=CRC[(c^x)&255]^(c>>>8);return(c^-1)>>>0};
+const xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const un=s=>s.replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi,(m,c)=>c[0]==='#'?String.fromCodePoint(c[1].toLowerCase()==='x'?parseInt(c.slice(2),16):+c.slice(1)):({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"})[c.toLowerCase()]);
+const at=s=>{const o={};for(const m of s.matchAll(/([\w:]+)="([^"]*)"/g))o[m[1]]=un(m[2]);return o};
+const tt=s=>[...s.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map(m=>un(m[1])).join('');
+const iso=s=>new Date((Math.floor(s)-25569)*864e5).toISOString().slice(0,10);
+const serial=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5+25569;
+const col=i=>{let s='';for(i++;i>0;i=((i-1)/26)|0)s=String.fromCharCode(65+(i-1)%26)+s;return s};
+const NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+const STYLES=H+`<styleSheet ${NS}><numFmts count="1"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/></numFmts><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14213D"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+// Transforme les fichiers XML du classeur en une archive ZIP .xlsx.
+ // Un fichier Excel moderne est en réalité une archive contenant plusieurs fichiers XML.
+function zip(files){const parts=[],cen=[];let off=0;
+ for(const[nom,txt]of Object.entries(files)){const n=te.encode(nom),d=te.encode(txt),c=crc32(d),h=new DataView(new ArrayBuffer(30)),g=new DataView(new ArrayBuffer(46));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x800,true);h.setUint16(12,0x21,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,n.length,true);
+  g.setUint32(0,0x02014b50,true);g.setUint16(4,20,true);g.setUint16(6,20,true);g.setUint16(8,0x800,true);g.setUint16(14,0x21,true);g.setUint32(16,c,true);g.setUint32(20,d.length,true);g.setUint32(24,d.length,true);g.setUint16(28,n.length,true);g.setUint32(42,off,true);
+  parts.push(new Uint8Array(h.buffer),n,d);cen.push(new Uint8Array(g.buffer),n);off+=30+n.length+d.length}
+ const k=Object.keys(files).length,e=new DataView(new ArrayBuffer(22));
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,k,true);e.setUint16(10,k,true);e.setUint32(12,cen.reduce((s,x)=>s+x.length,0),true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+// Convertit les lignes d'une feuille (tableau JavaScript) en XML Excel.
+ // Les cellules numériques, dates et textes ne sont pas encodés de la même façon.
+function feuille(rows,fmt={},w=[],hr=0){
+ const x=rows.map((r,i)=>`<row r="${i+1}">`+r.map((v,j)=>{const ref=col(j)+(i+1);
+  if(v===''||v==null)return'';
+  if(i<hr)return`<c r="${ref}" s="${i<2?4:0}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  if(i===hr)return`<c r="${ref}" s="2" t="inlineStr"><is><t>${xe(v)}</t></is></c>`;
+  if(typeof v==='number')return`<c r="${ref}" s="${fmt[j]||0}"><v>${v}</v></c>`;
+  if(v.d)return`<c r="${ref}" s="1"><v>${serial(v.d)}</v></c>`;
+  return`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')+'</row>').join('');
+ return H+`<worksheet ${NS}><sheetViews><sheetView workbookViewId="0"><pane ySplit="${hr+1}" topLeftCell="A${hr+2}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${(w.length?w:[20,20,20,20,20,20,20,20]).map((x,i)=>`<col min="${i+1}" max="${i+1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${x}</sheetData></worksheet>`}
+function classeur(F){const T='http://schemas.openxmlformats.org/officeDocument/2006/relationships/',C='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ const files={'[Content_Types].xml':H+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${C}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${C}styles+xml"/>${F.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${C}worksheet+xml"/>`).join('')}</Types>`,
+ '_rels/.rels':H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${T}officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+ 'xl/workbook.xml':H+`<workbook ${NS} xmlns:r="${R}"><sheets>${F.map((f,i)=>`<sheet name="${xe(f[0])}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`,
+ 'xl/_rels/workbook.xml.rels':H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${F.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${T}worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${F.length+1}" Type="${T}styles" Target="styles.xml"/></Relationships>`,
+ 'xl/styles.xml':STYLES};
+ F.forEach((f,i)=>files[`xl/worksheets/sheet${i+1}.xml`]=feuille(f[1],f[2],f[3],f[4]||0));return zip(files)}
+// Ouvre l'archive .xlsx et récupère les fichiers XML qui la composent.
+ // buf représente le contenu binaire du fichier Excel sélectionné.
+async function lireZip(buf){const u=new Uint8Array(buf),v=new DataView(buf);let e=u.length-22;
+ while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+ if(e<0)throw new Error('Ce fichier n’est pas un classeur Excel (.xlsx) valide.');
+ const n=v.getUint16(e+10,true);let p=v.getUint32(e+16,true);const F={};
+ for(let i=0;i<n;i++){const m=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),lo=v.getUint32(p+42,true),nom=td.decode(u.subarray(p+46,p+46+nl));
+  if(/\.(xml|rels)$/.test(nom)){const ds=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true);let d=u.subarray(ds,ds+cs);
+   if(m===8)d=new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+   F[nom]=td.decode(d)}
+  p+=46+nl+xl+cl}return F}
+// Lit une feuille XML et la transforme en tableau de lignes et de cellules.
+ // Cette étape permet ensuite de manipuler les données comme des objets JavaScript.
+function lireFeuille(xml,SS,dS){const rows=[];
+ for(const r of xml.matchAll(/<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)){const row=[];
+  for(const c of(r[1]||'').matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){const a=at(c[1]),b=c[2]||'',vm=b.match(/<v>([\s\S]*?)<\/v>/);
+   const j=a.r.match(/[A-Z]+/)[0].split('').reduce((s,ch)=>s*26+ch.charCodeAt(0)-64,0)-1;let v='';
+   if(a.t==='s'&&vm)v=SS[+vm[1]]??'';else if(a.t==='inlineStr')v=tt(b);
+   else if(vm){v=un(vm[1]);if(!a.t||a.t==='n'){v=parseFloat(v);if(dS.has(+a.s||0))v=iso(v)}}
+   row[j]=v}rows.push(row)}return rows}
+// Lit le classeur complet et reconstruit les données de l'application.
+ // Les en-têtes des colonnes sont recherchés par leur nom pour tolérer
+ // certaines différences de présentation dans le fichier source.
+async function lire(buf){const F=await lireZip(buf),ci={},fe={};
+ for(const m of(F['xl/_rels/workbook.xml.rels']||'').matchAll(/<Relationship\b[^>]*>/g)){const a=at(m[0]);ci[a.Id]=a.Target}
+ for(const m of(F['xl/workbook.xml']||'').matchAll(/<sheet\b[^>]*>/g)){const a=at(m[0]),t=(ci[a['r:id']]||'').replace(/^\//,'');fe[a.name]=F[t.startsWith('xl/')?t:'xl/'+t]}
+ const SS=[...(F['xl/sharedStrings.xml']||'').matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m=>tt(m[1])),st=F['xl/styles.xml']||'',fm={},dS=new Set();
+ for(const m of st.matchAll(/<numFmt\b[^>]*>/g)){const a=at(m[0]);fm[a.numFmtId]=a.formatCode}
+ [...((st.match(/<cellXfs\b[\s\S]*?<\/cellXfs>/)||[''])[0]).matchAll(/<xf\b[^>]*>/g)].forEach((m,i)=>{const id=+at(m[0]).numFmtId||0;
+  if((id>=14&&id<=22)||(id>=45&&id<=47)||(fm[id]&&/[dmyhs]/i.test(fm[id].replace(/"[^"]*"|\[[^\]]*\]|\\./g,''))))dS.add(i)});
+ const nz=r=>r.some(c=>c!==''&&c!=null),nm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const T=n=>{if(!fe[n])return null;const a=lireFeuille(fe[n],SS,dS);return{h:(a[0]||[]).map(String),r:a.slice(1).filter(nz)}};
+ const s=(r,i)=>String(r[i]??'').trim(),n=(r,i)=>typeof r[i]==='number'?r[i]:parseFloat(String(r[i]??'').replace(/\s/g,'').replace(',','.'))||0;
+ const dt=(r,i)=>{const x=s(r,i),m=x.match(/^(\d\d)\/(\d\d)\/(\d{4})$/);return m?`${m[3]}-${m[2]}-${m[1]}`:x.slice(0,10)};
+ const mo=(r,i)=>{const x=s(r,i),m=x.match(/^(\d\d)\/(\d{4})$/);return m?`${m[2]}-${m[1]}`:x.slice(0,7)};
+ const ids=l=>{let k=Math.max(0,...l.map(x=>x.id));l.forEach(x=>{if(!x.id)x.id=++k});return l};
+ const lm=t=>{const ix=(...k)=>t.h.findIndex(c=>k.some(x=>nm(c).includes(x))),c={nom:ix('nom'),fn:ix('fonction'),or:ix('entreprise','organisation'),em:ix('mail'),te:ix('phone','tel'),st:ix('statut'),de:ix('entree'),co:ix('cotisation')},vus=new Set();
+  return t.r.map(r=>({nom:s(r,c.nom),fonction:s(r,c.fn),organisation:s(r,c.or),email:s(r,c.em),telephone:s(r,c.te),statut:s(r,c.st)||'Actif',dateEntree:dt(r,c.de),cotisation:n(r,c.co)}))
+   .filter(m=>{const k=nm(m.nom).replace(/\s+/g,' ');if(!k||vus.has(k))return false;vus.add(k);return true}).map((m,i)=>({id:i+1,...m}))};
+ const M=T('Membres'),Mo=T('Motifs'),O=T('Opérations'),src=M||Object.keys(fe).map(k=>T(k)).find(t=>t&&t.h.some(c=>nm(c).includes('nom')));
+ if(!src)throw new Error('Aucune liste de membres trouvée (colonne « Nom et prénom » attendue).');
+ const membres=lm(src),P=T('Paramètres'),pf=P&&P.r.find(r=>nm(s(r,0)).includes('fin'));
+ return{membres,param:{fin:pf?mo(pf,1):''},init:!(M&&Mo&&O),fusion:src.r.length-membres.length,
+  motifs:Mo?ids(Mo.r.map(r=>({id:n(r,0),libelle:s(r,1),sens:s(r,2)==='Entrée'?'Entrée':'Sortie',cotisation:s(r,3)==='Oui'?'Oui':'Non'}))):defaut().motifs,
+  operations:O?ids(O.r.map(r=>({id:n(r,0),date:dt(r,1),motif:s(r,3),membre:s(r,4),mois:mo(r,5),montant:n(r,6),commentaire:s(r,7)}))):[]}}
+/* FIN DE LA PARTIE TECHNIQUE EXCEL.
+   À retenir : lire() importe les données du classeur dans la mémoire de l'application.
+   classeur() fabrique un nouveau fichier .xlsx à partir des données courantes.
+*/
+
+/* ---------- DONNÉES ET OUTILS COMMUNS ----------
+   Cette partie contient les variables utilisées partout dans l'application :
+   - D : toutes les données actuellement chargées (membres, motifs, opérations).
+   - ui : mémorise l'écran et les filtres actuellement affichés.
+   - $ : raccourci pour retrouver un élément HTML grâce à son sélecteur CSS.
+   Les petites fonctions qui suivent servent à formater les montants, dates et mois.
+*/
+// Devise affichée et statuts possibles d'un membre. API indique la présence d'une API de sélection de fichier.
+const DEVISE='Ar',STATUTS=['Actif','Inactif','Ancien'],API=false;
+const XT=[{description:'Classeur Excel',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}];
+let D=null,fh=null,ancien=null,ui={menu:'maj',sous:'operations',cs:'mouvements',f:{}},titreImp='';const EXP={};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>(n||0).toLocaleString('fr-FR',{minimumFractionDigits:0,maximumFractionDigits:2})+' '+DEVISE;
+const dfr=d=>d?d.split('-').reverse().join('/'):'',mfr=m=>m?m.split('-').reverse().join('/'):'';
+const somme=l=>l.reduce((s,o)=>s+o.montant,0),nid=l=>Math.max(0,...l.map(x=>x.id))+1;
+const membre=n=>D.membres.find(m=>m.nom===n);
+const motif=l=>D.motifs.find(m=>m.libelle===l),sens=o=>(motif(o.motif)||{}).sens||'Sortie',estCot=o=>(motif(o.motif)||{}).cotisation==='Oui';
+const auj=()=>new Date().toISOString().slice(0,10),moisCourant=()=>auj().slice(0,7);
+const parNom=(a,b)=>a.nom.localeCompare(b.nom,'fr');
+const ajoutMois=(k,n)=>{const[y,m]=k.split('-').map(Number),t=y*12+m-1+n;return`${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}`};
+const moisLong=k=>new Date(k+'-15T12:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
+const finP=()=>D.param.fin||'',finMois=()=>finP()&&finP()<moisCourant()?finP():moisCourant();
+const premierMois=()=>D.operations.map(o=>o.date).sort()[0]?.slice(0,7)||moisCourant();
+const debutM=m=>(m.dateEntree||'').slice(0,7)||premierMois();
+const payeM=(nom,k)=>somme(D.operations.filter(o=>estCot(o)&&o.membre===nom&&o.mois===k));
+const doit=(m,k)=>m.statut==='Actif'&&m.cotisation>0&&k>=debutM(m)&&(!finP()||k<=finP());
+// Classe les membres selon qu'ils ont payé ou non leur cotisation pour le mois k.
+function etatMois(k){const paye=[],imp=[];
+ D.membres.forEach(m=>{const ops=D.operations.filter(o=>estCot(o)&&o.membre===m.nom&&o.mois===k),v=somme(ops);
+  if(doit(m,k)){if(v>=m.cotisation-.005)paye.push({m,v,ops});else imp.push({m,v,ops,reste:m.cotisation-v})}else if(v>0)paye.push({m,v,ops})});
+ return{paye,imp}}
+function exporter(src){const x=EXP[src],ent=[['Trésorerie de la 23&deg; promotion CEDS'],[x.titre],...(x.sous||[]).filter(Boolean).map(s=>[s]),['Édité le '+dfr(auj())],[]];
+ return enregistrerSous(classeur(x.tabs.map(t=>[t.nom.replace(/[\\\/?*\[\]:]/g,'-').slice(0,31),[...ent,t.cols,...t.lig],Object.fromEntries(t.nums.map(i=>[i,3])),t.w,ent.length])),x.titre.replace(/[\\\/?*:"<>|]/g,'-')+'.xlsx')}
+
+function plage(a,b){const r=[];let[y,m]=a.split('-').map(Number);const[y2,m2]=b.split('-').map(Number);while(y<y2||(y===y2&&m<=m2)){r.push(`${y}-${String(m).padStart(2,'0')}`);if(++m>12){m=1;y++}}return r}
+function msg(t,er){const e=$('#toast');e.textContent=t;e.className='on'+(er?' er':'');clearTimeout(msg.t);msg.t=setTimeout(()=>e.className='',3500)}
+// Prépare une trésorerie vide avec les motifs habituels déjà créés.
+ // L'utilisateur peut ensuite modifier ou compléter ces motifs.
+const defaut=()=>({membres:[],operations:[],param:{fin:''},motifs:[['Cotisation mensuelle','Entrée','Oui'],['Don / subvention','Entrée','Non'],['Conférence','Sortie','Non'],['Journée de cohésion','Sortie','Non'],['Sortie diverse','Sortie','Non'],['Université d’été','Sortie','Non']].map((m,i)=>({id:i+1,libelle:m[0],sens:m[1],cotisation:m[2]}))});
+
+/* ---------- LECTURE ET CRÉATION DU FICHIER EXCEL ----------
+   Le classeur utilisé par l'application comporte quatre feuilles :
+   Membres, Motifs, Opérations et Paramètres.
+   Le code construit et lit un fichier .xlsx directement, sans bibliothèque
+   externe ni connexion Internet. Les fonctions ZIP/XML ci-dessous réalisent
+   le travail technique de lecture et d'écriture du format Excel.
+*/
+// Prépare un classeur Excel complet à partir des données actuellement en mémoire.
+ // Il contient les quatre feuilles et leurs colonnes dans un ordre défini.
+const blobD=()=>classeur([
+ ['Membres',[['Nom et prénom','Fonction','Entreprise / Organisation','Adresse mail','Téléphone','Statut','Date d’entrée','Cotisation mensuelle'],...D.membres.map(m=>[m.nom,m.fonction,m.organisation,m.email,m.telephone,m.statut,m.dateEntree?{d:m.dateEntree}:'',m.cotisation])],{7:3},[36,50,42,34,20,12,16,22]],
+ ['Motifs',[['ID','Libellé','Sens','Cotisation'],...D.motifs.map(m=>[m.id,m.libelle,m.sens,m.cotisation])],{},[8,30,12,14]],
+ ['Opérations',[['ID','Date','Type','Motif','Membre','Mois concerné','Montant','Commentaire'],...D.operations.map(o=>[o.id,o.date?{d:o.date}:'',sens(o),o.motif,o.membre,o.mois,o.montant,o.commentaire])],{6:3},[8,14,10,28,36,16,14,40]],
+ ['Paramètres',[['Paramètre','Valeur'],['Fin de promotion (AAAA-MM)',D.param?.fin||'']],{},[30,20]]]);
+// Enregistre les données dans le stockage local de l'appareil.
+ // Cette fonction n'écrit pas directement dans le fichier Excel d'origine :
+ // pour partager les dernières données, utilisez l'export Excel / copie de sauvegarde.
+// La PWA sauvegarde les données dans IndexedDB, l'espace privé du navigateur.
+// L'export Excel crée un fichier à partager ; il ne remplace pas automatiquement un fichier existant.
+const idb=(mode,val)=>new Promise((ok,ko)=>{const req=indexedDB.open('tresorerie-pwa',1);req.onupgradeneeded=()=>req.result.createObjectStore('donnees');req.onerror=()=>ko(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('donnees',mode==='get'?'readonly':'readwrite'),store=tx.objectStore('donnees'),q=mode==='get'?store.get('base'):store.put(val,'base');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error);tx.oncomplete=()=>db.close()}});
+async function ecrireFichier(){await idb('put',D)}
+async function enregistrerSous(blob,nom){try{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nom;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Export prêt : retrouve le fichier dans Téléchargements ou Fichiers.')}catch(e){msg('Export impossible : '+e.message,1)}}
+async function ouvrir(file){const d=await lire(await file.arrayBuffer()),init=d.init;delete d.init;delete d.fusion;if(init&&!(await confirmer(`Ce fichier contient une liste de ${d.membres.length} membres. Créer la base de trésorerie à partir de cette liste ?`,'Créer la base')))return;D=d;fh={name:file.name};await ecrireFichier();rendu();msg('Classeur importé et données sauvegardées sur cet appareil ✔')}
+// Point de passage utilisé par les formulaires pour modifier les données.
+ // Une copie est conservée avant modification : si la sauvegarde locale échoue,
+ // l'application revient aux anciennes données.
+async function modif(fn){const avant=structuredClone(D);fn();try{await ecrireFichier();msg('Données sauvegardées sur cet appareil ✔')}catch(e){D=avant;msg('Non enregistré : fermez le fichier dans Excel puis réessayez. ('+e.message+')',1)}rendu()}
+
+/* ---------- FENÊTRES ET FORMULAIRES ----------
+   Les formulaires sont construits à la demande dans une fenêtre modale.
+   Cela évite de devoir afficher tous les champs en permanence à l'écran.
+*/
+const modal=h=>{$('#modal').innerHTML=`<div class="boite">${h}</div>`;$('#modal').classList.add('on')},fermer=()=>{$('#modal').classList.remove('on');$('#modal').innerHTML=''};
+const confirmer=(t,b='Confirmer')=>new Promise(res=>{modal(`<p>${esc(t)}</p><div class="btns"><button id="non">Annuler</button><button id="oui" class="p">${b}</button></div>`);$('#non').onclick=()=>{fermer();res(false)};$('#oui').onclick=()=>{fermer();res(true)};$('#oui').focus()});
+function formulaire(titre,champs,val,valider,chg){
+ const h=champs.map(c=>{const v=val[c.k]??'',o=x=>{const k=x.v??x;return`<option value="${esc(k)}"${String(k)===String(v)?' selected':''}>${esc(x.l??x)}</option>`};
+  const i=c.t==='select'?`<select name="${c.k}">${c.o.map(o).join('')}</select>`:c.t==='area'?`<textarea name="${c.k}" rows="2">${esc(v)}</textarea>`:`<input name="${c.k}" type="${c.t||'text'}" value="${esc(v)}"${c.step?` step="${c.step}"`:''}>`;
+  return`<label data-k="${c.k}">${c.l}${c.r?' *':''}${i}</label>`}).join('');
+ modal(`<h3>${titre}</h3><form id="form">${h}<p id="err" class="err"></p><div class="btns"><button type="button" id="ann">Annuler</button><button class="p">Enregistrer</button></div></form>`);
+ const f=$('#form');$('#ann').onclick=fermer;if(chg){f.onchange=e=>chg(e.target,f);chg({name:''},f)}
+ f.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f)),er=await valider(v);if(er==='ANNULE')return formulaire(titre,champs,v,valider,chg);if(er){$('#err').textContent=er;return}fermer()};
+ f.querySelector('input,select')?.focus()}
+
+/* ---------- FORMULAIRES DE SAISIE ----------
+   Les fonctions suivantes contrôlent les saisies et créent/modifient les objets :
+   membre, opération, paiement, motif et paramètres de cotisation.
+   Elles vérifient notamment les champs obligatoires et les doublons éventuels.
+*/
+// Formulaire d'ajout ou de modification d'une entrée/sortie de trésorerie.
+function formOperation(o){
+ if(!D.motifs.length)return msg('Créez d’abord au moins un motif.',1);
+ const val=o?{...o}:{date:auj(),motif:D.motifs[0].libelle,membre:'',mois:moisCourant(),montant:'',commentaire:''};
+ const champs=[{k:'date',l:'Date',t:'date',r:1},{k:'motif',l:'Motif',t:'select',o:D.motifs.map(m=>m.libelle)},
+  {k:'membre',l:'Membre',t:'select',o:[{v:'',l:'— Aucun —'},...[...D.membres].sort(parNom).map(m=>m.nom)]},
+  {k:'mois',l:'Mois concerné (cotisation)',t:'month'},{k:'montant',l:`Montant (${DEVISE})`,t:'number',step:'0.01',r:1},{k:'commentaire',l:'Commentaire',t:'area'}];
+ const chg=(el,f)=>{const cot=motif(f.motif.value)?.cotisation==='Oui';f.querySelector('[data-k=mois]').style.display=cot?'':'none';
+  if(cot&&['membre','motif'].includes(el.name)&&f.membre.value&&!f.montant.value)f.montant.value=membre(f.membre.value)?.cotisation||''};
+ formulaire(o?'Modifier l’opération':'Nouvelle opération',champs,val,async v=>{
+  const cot=motif(v.motif)?.cotisation==='Oui',mt=parseFloat(v.montant),mem=v.membre;
+  if(!v.date)return'La date est obligatoire.';if(!(mt>0))return'Le montant doit être supérieur à 0.';
+  if(cot&&(!mem||!v.mois))return'Une cotisation demande un membre et un mois concerné.';
+  const dbl=D.operations.find(x=>x.id!==o?.id&&(cot?x.motif===v.motif&&x.membre===mem&&x.mois===v.mois:x.date===v.date&&x.motif===v.motif&&x.membre===mem&&x.montant===mt));
+  if(dbl&&!(await confirmer(cot?'Une cotisation existe déjà pour ce membre et ce mois. L’enregistrer quand même ?':'Une opération identique existe déjà. L’enregistrer quand même ?','Enregistrer')))return'ANNULE';
+  const n={id:o?o.id:nid(D.operations),date:v.date,motif:v.motif,membre:mem,mois:cot?v.mois:'',montant:mt,commentaire:v.commentaire.trim()};
+  await modif(()=>{if(o)D.operations[D.operations.findIndex(x=>x.id===o.id)]=n;else D.operations.push(n)})},chg)}
+// Formulaire de création ou de modification d'une fiche membre.
+function formMembre(m){
+ const champs=[{k:'nom',l:'Nom et prénom',r:1},{k:'fonction',l:'Fonction'},{k:'organisation',l:'Entreprise / Organisation'},{k:'email',l:'Adresse mail',t:'email'},{k:'telephone',l:'Téléphone',t:'tel'},
+  {k:'statut',l:'Statut',t:'select',o:STATUTS},{k:'dateEntree',l:'Début des cotisations',t:'date'},{k:'cotisation',l:`Cotisation mensuelle (${DEVISE})`,t:'number',step:'0.01'}];
+ formulaire(m?'Modifier le membre':'Nouveau membre',champs,m||{statut:'Actif',cotisation:0},async v=>{
+  const nom=v.nom.trim();if(!nom)return'Le nom et prénom sont obligatoires.';
+  if(D.membres.some(x=>x.id!==m?.id&&x.nom.toLowerCase()===nom.toLowerCase()))return'Ce membre existe déjà.';
+  const n={id:m?m.id:nid(D.membres),nom,fonction:v.fonction.trim(),organisation:v.organisation.trim(),email:v.email.trim(),telephone:v.telephone.trim(),statut:v.statut,dateEntree:v.dateEntree,cotisation:parseFloat(v.cotisation)||0};
+  await modif(()=>{if(m){D.operations.forEach(o=>{if(o.membre===m.nom)o.membre=nom});D.membres[D.membres.findIndex(x=>x.id===m.id)]=n}else D.membres.push(n)})})}
+function formParam(){
+ formulaire('Paramètres de cotisation',[{k:'cotisation',l:`Cotisation mensuelle de tous les membres actifs (${DEVISE}) — vide = inchangée`,t:'number',step:'0.01'},
+  {k:'dateEntree',l:'Début des cotisations de tous les membres actifs — vide = inchangé',t:'date'},
+  {k:'fin',l:'Dernier mois de cotisation (sortie de promotion) — vide = pas de fin',t:'month'}],{cotisation:'',dateEntree:'',fin:D.param.fin||''},async v=>{
+  const c=v.cotisation===''?null:parseFloat(v.cotisation);if(c!==null&&!(c>=0))return'Montant invalide.';
+  if(v.fin&&v.dateEntree&&v.fin<v.dateEntree.slice(0,7))return'La fin de promotion précède le début des cotisations.';
+  await modif(()=>{D.param.fin=v.fin;D.membres.forEach(m=>{if(m.statut==='Actif'){if(c!==null)m.cotisation=c;if(v.dateEntree)m.dateEntree=v.dateEntree}})})})}
+// Saisie d'un paiement de cotisation ; un paiement de plusieurs mois crée une ligne par mois.
+function formPaiement(pre={}){
+ const mc=D.motifs.find(t=>t.cotisation==='Oui');
+ if(!mc)return msg('Aucun motif de cotisation : créez-en un dans Mise à jour › Motifs.',1);
+ if(!D.membres.length)return msg('Ajoutez d’abord des membres.',1);
+ const reste=(n,k)=>{const m=membre(n);return m?Math.max(0,m.cotisation-payeM(n,k)):''},mois=pre.mois||moisCourant();
+ const val={membre:pre.membre||'',mois,nb:1,montant:pre.membre?(reste(pre.membre,mois)||membre(pre.membre)?.cotisation||''):'',date:auj(),commentaire:''};
+ const champs=[{k:'membre',l:'Membre',t:'select',o:[{v:'',l:'— Choisir —'},...[...D.membres].sort(parNom).map(m=>m.nom)],r:1},{k:'mois',l:'Premier mois payé',t:'month',r:1},
+  {k:'nb',l:'Nombre de mois payés',t:'number',r:1},{k:'montant',l:`Montant par mois (${DEVISE})`,t:'number',step:'0.01',r:1},{k:'date',l:'Date du paiement',t:'date',r:1},{k:'commentaire',l:'Commentaire',t:'area'}];
+ const chg=(el,f)=>{if(['membre','mois'].includes(el.name)&&f.membre.value&&f.mois.value)f.montant.value=reste(f.membre.value,f.mois.value)||membre(f.membre.value).cotisation||''};
+ formulaire('Enregistrer un paiement de cotisation',champs,val,async v=>{
+  const nb=parseInt(v.nb),mt=parseFloat(v.montant),m=membre(v.membre);
+  if(!m)return'Choisissez un membre.';if(!v.mois)return'Indiquez le mois.';if(!(nb>=1&&nb<=60))return'Le nombre de mois doit être entre 1 et 60.';
+  if(!(mt>0))return'Le montant doit être supérieur à 0.';if(!v.date)return'Indiquez la date du paiement.';
+  const ms=Array.from({length:nb},(_,i)=>ajoutMois(v.mois,i)),dej=ms.filter(k=>m.cotisation>0&&payeM(m.nom,k)>=m.cotisation-.005);
+  if(dej.length&&!(await confirmer(`Déjà réglé pour : ${dej.map(mfr).join(', ')}. Enregistrer quand même ?`,'Enregistrer')))return'ANNULE';
+  const base=nid(D.operations);
+  await modif(()=>ms.forEach((k,i)=>D.operations.push({id:base+i,date:v.date,motif:mc.libelle,membre:m.nom,mois:k,montant:mt,commentaire:v.commentaire.trim()})))},chg)}
+function formMotif(t){
+ formulaire(t?'Modifier le motif':'Nouveau motif',[{k:'libelle',l:'Libellé',r:1},{k:'sens',l:'Sens',t:'select',o:['Entrée','Sortie']},{k:'cotisation',l:'Motif de cotisation mensuelle ?',t:'select',o:['Non','Oui']}],t||{sens:'Sortie',cotisation:'Non'},async v=>{
+  const lib=v.libelle.trim();if(!lib)return'Le libellé est obligatoire.';
+  if(D.motifs.some(x=>x.id!==t?.id&&x.libelle.toLowerCase()===lib.toLowerCase()))return'Ce motif existe déjà.';
+  const n={id:t?t.id:nid(D.motifs),libelle:lib,sens:v.sens,cotisation:v.cotisation};
+  await modif(()=>{if(t){D.operations.forEach(o=>{if(o.motif===t.libelle)o.motif=lib});D.motifs[D.motifs.findIndex(x=>x.id===t.id)]=n}else D.motifs.push(n)})})}
+
+/* ---------- Vues ---------- */
+function tableau(cols,lignes){if(!lignes.length)return'<div class="vide">Aucune donnée à afficher.</div>';const n=c=>String(c).endsWith(' '+DEVISE);
+ return`<table><tr>${cols.map((c,i)=>`<th${n(lignes[0][i]??'')?' class="n"':''}>${esc(c)}</th>`).join('')}</tr>${lignes.map(l=>`<tr>${l.map(c=>`<td${n(c)?' class="n"':''}>${c}</td>`).join('')}</tr>`).join('')}</table>`}
+const exports=s=>`<div class="barre">${s?`<button data-a="exp" data-src="${s}">Exporter en Excel</button>`:''}<button data-a="pdf">Imprimer / PDF</button></div>`;
+const court=t=>({h:`<span class="c" title="${esc(t)}">${esc(t)}</span>`}),cell=c=>c&&c.h!==undefined?c.h:esc(c);
+const sections={
+ operations:{titre:'Opérations',nom:'cette opération',form:formOperation,cols:['Date','Motif','Type','Membre','Mois','Montant','Commentaire'],liste:()=>[...D.operations].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id),
+  ligne:o=>[dfr(o.date),o.motif,sens(o),o.membre,mfr(o.mois),eur(o.montant),o.commentaire],sup:()=>null},
+ membres:{titre:'Membres',nom:'ce membre',form:formMembre,cols:['Nom et prénom','Fonction','Entreprise / Organisation','Adresse mail','Téléphone','Statut','Début cotis.','Cotisation'],liste:()=>[...D.membres].sort(parNom),
+  ligne:m=>[m.nom,court(m.fonction),court(m.organisation),m.email,m.telephone,m.statut,dfr(m.dateEntree),eur(m.cotisation)],sup:m=>D.operations.some(o=>o.membre===m.nom)?'Ce membre a des opérations : passez plutôt son statut à « Inactif » ou « Ancien ».':null},
+ motifs:{titre:'Motifs',nom:'ce motif',form:formMotif,cols:['Libellé','Sens','Cotisation mensuelle'],liste:()=>[...D.motifs].sort((a,b)=>a.libelle.localeCompare(b.libelle,'fr')),
+  ligne:t=>[t.libelle,t.sens,t.cotisation],sup:t=>D.operations.some(o=>o.motif===t.libelle)?'Ce motif est utilisé par des opérations : il ne peut pas être supprimé.':null}};
+function vueMaj(){const s=sections[ui.sous];titreImp='Mise à jour — '+s.titre;
+ return`<div class="onglets">${Object.entries(sections).map(([k,v])=>`<button data-a="sous" data-v="${k}" class="${k===ui.sous?'on':''}">${v.titre}</button>`).join('')}<span class="esp"></span>${ui.sous==='membres'?'<button data-a="param">Paramètres de cotisation…</button>':''}<button class="p" data-a="ajout">Ajouter</button></div>`+
+ tableau([...s.cols,''],s.liste().map(x=>[...s.ligne(x).map(cell),`<button data-a="edit" data-id="${x.id}">Modifier</button> <button class="d" data-a="sup" data-id="${x.id}">Supprimer</button>`]))}
+function filtrer(){const f=ui.f,q=(f.q||'').toLowerCase();
+ return D.operations.filter(o=>(!f.membre||o.membre===f.membre)&&(!f.motif||o.motif===f.motif)&&(!f.type||sens(o)===f.type)&&(!f.du||o.date>=f.du)&&(!f.au||o.date<=f.au)&&(!f.mois||o.mois===f.mois)&&(!q||[o.motif,o.membre,o.commentaire].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date))}
+function vueConsult(){
+ const tabs=[['mouvements','Mouvements'],['mois','Cotisations du mois'],['membre','Historique d’un membre']];
+ return`<div class="onglets">${tabs.map(([k,l])=>`<button data-a="cs" data-v="${k}" class="${ui.cs===k?'on':''}">${l}</button>`).join('')}</div>`+(ui.cs==='mois'?vueMois():ui.cs==='membre'?vueHisto():vueMouv())}
+function vueMois(){const k=ui.mois||(ui.mois=moisCourant()),{paye,imp}=etatMois(k),tot=paye.length+imp.length,dates=x=>[...new Set(x.ops.map(o=>dfr(o.date)))].join(', ');
+ const enc=[...paye,...imp].reduce((s,x)=>s+x.v,0),reste=imp.reduce((s,x)=>s+x.reste,0);titreImp=`Cotisations — ${moisLong(k)}`;
+ EXP.mois={titre:titreImp,sous:[`${paye.length} membre(s) à jour, ${imp.length} impayé(s) — encaissé : ${eur(enc)} — reste à percevoir : ${eur(reste)}`],tabs:[
+  {nom:'Impayés',cols:['Membre','Entreprise / Organisation',`Déjà versé (${DEVISE})`,`Reste dû (${DEVISE})`],lig:imp.map(x=>[x.m.nom,x.m.organisation,x.v,x.reste]),nums:[2,3],w:[36,42,20,20]},
+  {nom:'Ont payé',cols:['Membre','Entreprise / Organisation','Date(s) de paiement',`Montant versé (${DEVISE})`],lig:paye.map(x=>[x.m.nom,x.m.organisation,dates(x),x.v]),nums:[3],w:[36,42,28,22]}]};
+ return`<div class="filtres"><label>Mois<input type="month" data-m="mois" value="${k}"></label><button data-a="mp">◀ Précédent</button><button data-a="ms">Suivant ▶</button><button class="p" data-a="payer" data-k="${k}">Enregistrer un paiement</button></div>
+ ${tot?'':'<p class="note">Aucun membre ne doit de cotisation ce mois-ci (cotisation à 0, mois hors période ou membre non actif). Renseignez-la dans Mise à jour › Membres › « Paramètres de cotisation… ».</p>'}
+ <div class="cartes"><div class="carte s"><span>Impayés du mois</span><b class="${imp.length?'neg':'pos'}">${imp.length} / ${tot}</b></div><div class="carte"><span>Ont payé</span><b class="pos">${paye.length}</b></div><div class="carte"><span>Encaissé</span><b>${eur(enc)}</b></div><div class="carte"><span>Reste à percevoir</span><b class="neg">${eur(reste)}</b></div></div>${exports('mois')}
+ <h2>Impayés — ${esc(moisLong(k))} (${imp.length})</h2>${tableau(['Membre','Entreprise / Organisation','Déjà versé','Reste dû',''],imp.map(x=>[esc(x.m.nom),esc(x.m.organisation),eur(x.v),eur(x.reste),`<button data-a="payer" data-n="${esc(x.m.nom)}" data-k="${k}">Enregistrer le paiement</button>`]))}
+ <h2>Ont payé (${paye.length})</h2>${tableau(['Membre','Entreprise / Organisation','Date(s) de paiement','Montant versé'],paye.map(x=>[esc(x.m.nom),esc(x.m.organisation),esc(dates(x)),eur(x.v)]))}`}
+function vueHisto(){const f=ui.hm||'',m=membre(f);
+ const sel=`<div class="filtres"><label>Membre<select data-m="hm"><option value="">— Choisir —</option>${[...D.membres].sort(parNom).map(x=>`<option value="${esc(x.nom)}"${x.nom===f?' selected':''}>${esc(x.nom)}</option>`).join('')}</select></label>${m?`<button class="p" data-a="payer" data-n="${esc(m.nom)}" data-k="${moisCourant()}">Enregistrer un paiement</button>`:''}</div>`;
+ titreImp='Historique des cotisations'+(m?' — '+m.nom:'');
+ if(!m)return sel+'<div class="vide">Choisissez un membre pour voir l’historique complet de ses cotisations.</div>';
+ const fin=finMois(),deb=debutM(m),os=D.operations.filter(o=>estCot(o)&&o.membre===m.nom);
+ const ks=[...new Set([...plage(deb,fin),...os.map(o=>o.mois).filter(Boolean)])].sort().reverse();let vers=0,du=0,arr=0;
+ const lig=ks.map(k=>{const o2=os.filter(o=>o.mois===k),v=somme(o2),dd=m.cotisation>0&&k>=deb&&k<=fin?m.cotisation:0,rs=Math.max(0,dd-v);vers+=v;du+=dd;arr+=rs;
+  return[mfr(k),v>0&&rs<.005?'Payé':v>0?'Partiel':dd>0?'Impayé':'—',dd,v,rs,[...new Set(o2.map(o=>dfr(o.date)))].join(', ')]});
+ EXP.histo={titre:titreImp,sous:[[m.fonction,m.organisation].filter(Boolean).join(' — '),`Statut : ${m.statut} — cotisation mensuelle : ${eur(m.cotisation)}${finP()?` — fin de promotion : ${moisLong(finP())}`:''}`,`Total versé : ${eur(vers)} — Total dû à ce jour : ${eur(du)} — Reste à payer : ${eur(arr)}`],
+  tabs:[{nom:'Historique',cols:['Mois','Statut',`Dû (${DEVISE})`,`Versé (${DEVISE})`,`Reste (${DEVISE})`,'Date(s) de paiement'],lig,nums:[2,3,4],w:[14,12,16,16,16,34]}]};
+ const cl=s=>s==='Payé'?'pos':s==='—'?'':'neg';
+ return sel+`<div class="cartes"><div class="carte"><span>Total versé</span><b class="pos">${eur(vers)}</b></div><div class="carte"><span>Total dû à ce jour</span><b>${eur(du)}</b></div><div class="carte s"><span>Reste à payer</span><b class="${arr?'neg':'pos'}">${eur(arr)}</b></div></div>${m.cotisation>0?'':'<p class="note">Cotisation mensuelle à 0 : aucune échéance calculée.</p>'}${exports('histo')}`+
+  tableau(['Mois','Statut','Dû','Versé','Reste','Date(s) de paiement'],lig.map(l=>[l[0],`<b class="${cl(l[1])}">${l[1]}</b>`,eur(l[2]),eur(l[3]),eur(l[4]),esc(l[5])]))}
+function vueMouv(){titreImp='Mouvements de trésorerie';const f=ui.f,o=(v,l,c)=>`<option value="${esc(v)}"${String(c)===String(v)?' selected':''}>${esc(l)}</option>`;
+ return`<div class="filtres"><label>Recherche<input data-f="q" placeholder="Nom, motif, commentaire…" value="${esc(f.q||'')}"></label>
+ <label>Membre<select data-f="membre">${o('','Tous',f.membre)}${[...D.membres].sort(parNom).map(m=>o(m.nom,m.nom,f.membre)).join('')}</select></label>
+ <label>Motif<select data-f="motif">${o('','Tous',f.motif)}${D.motifs.map(m=>o(m.libelle,m.libelle,f.motif)).join('')}</select></label>
+ <label>Type<select data-f="type">${o('','Tous',f.type)}${o('Entrée','Entrées',f.type)}${o('Sortie','Sorties',f.type)}</select></label>
+ <label>Du<input type="date" data-f="du" value="${f.du||''}"></label><label>Au<input type="date" data-f="au" value="${f.au||''}"></label>
+ <label>Mois cotisé<input type="month" data-f="mois" value="${f.mois||''}"></label><button data-a="raz">Réinitialiser</button></div><div id="res"></div>`}
+function majConsult(){const L=filtrer(),E=somme(L.filter(o=>sens(o)==='Entrée')),S=somme(L.filter(o=>sens(o)==='Sortie'));
+ const cols=['Date','Motif','Type','Membre','Mois cotisé',`Montant (${DEVISE})`,'Commentaire'],lig=L.map(o=>[dfr(o.date),o.motif,sens(o),o.membre,mfr(o.mois),o.montant,o.commentaire]);
+ const fl=[ui.f.membre&&'Membre : '+ui.f.membre,ui.f.motif&&'Motif : '+ui.f.motif,ui.f.type&&'Type : '+ui.f.type,(ui.f.du||ui.f.au)&&`Période : ${dfr(ui.f.du)||'…'} au ${dfr(ui.f.au)||'…'}`,ui.f.mois&&'Mois cotisé : '+mfr(ui.f.mois),ui.f.q&&'Recherche : '+ui.f.q].filter(Boolean);
+ EXP.cons={titre:'Mouvements de trésorerie',sous:[fl.length?'Filtres — '+fl.join(' ; '):'Tous les mouvements',`Entrées : ${eur(E)} — Sorties : ${eur(S)} — Solde : ${eur(E-S)}`],tabs:[{nom:'Mouvements',cols,lig,nums:[5],w:[14,28,10,36,14,18,40]}]};
+ $('#res').innerHTML=`<div class="cartes"><div class="carte"><span>Entrées</span><b class="pos">${eur(E)}</b></div><div class="carte"><span>Sorties</span><b class="neg">${eur(S)}</b></div><div class="carte s"><span>Solde de la sélection</span><b>${eur(E-S)}</b></div><div class="carte"><span>Opérations</span><b>${L.length}</b></div></div>${exports('cons')}${tableau(cols,lig.map(l=>l.map((c,i)=>i===5?eur(c):esc(c))))}`}
+// Calcule les mois de cotisation non réglés pour chaque membre actif.
+ // Le résultat sert à l'écran de récapitulation et à l'export des impayés.
+function impayes(){const cm=finMois(),d0=D.operations.map(o=>o.date).sort()[0]?.slice(0,7)||cm,r=[];
+ D.membres.filter(m=>m.statut==='Actif'&&m.cotisation>0).forEach(m=>{const p={};D.operations.filter(o=>estCot(o)&&o.membre===m.nom).forEach(o=>p[o.mois]=(p[o.mois]||0)+o.montant);
+  const man=plage((m.dateEntree||'').slice(0,7)||d0,cm).filter(k=>(p[k]||0)<m.cotisation-.005);if(man.length)r.push({m,man,du:man.reduce((s,k)=>s+m.cotisation-(p[k]||0),0)})});
+ return r.sort((a,b)=>b.du-a.du)}
+// Calcule les totaux de caisse, les entrées/sorties par mois,
+ // les dépenses par motif et les arriérés de cotisations.
+function vueRecap(){titreImp='Récapitulation de la trésorerie';const ops=D.operations,ent=ops.filter(o=>sens(o)==='Entrée'),sor=ops.filter(o=>sens(o)==='Sortie'),E=somme(ent),S=somme(sor),mm={};
+ ops.forEach(o=>{const k=o.date.slice(0,7);(mm[k]??={e:0,s:0})[sens(o)==='Entrée'?'e':'s']+=o.montant});
+ const ks=Object.keys(mm).sort().reverse(),mx=Math.max(1,...ks.flatMap(k=>[mm[k].e,mm[k].s]));
+ EXP.mens={titre:'Récapitulatif mensuel',sous:[`Solde de caisse : ${eur(E-S)}`],tabs:[{nom:'Mensuel',cols:['Mois',`Entrées (${DEVISE})`,`Sorties (${DEVISE})`,`Solde (${DEVISE})`],lig:ks.map(k=>[mfr(k),mm[k].e,mm[k].s,mm[k].e-mm[k].s]),nums:[1,2,3],w:[14,20,20,20]}]};
+ const pm={};sor.forEach(o=>pm[o.motif]=(pm[o.motif]||0)+o.montant);
+ const imp=impayes(),act=D.membres.filter(m=>m.statut==='Actif').length;
+ EXP.imp={titre:'Cotisations impayées (arriérés cumulés)',sous:[`Situation arrêtée à ${moisLong(finMois())}`,`Total dû : ${eur(imp.reduce((s,x)=>s+x.du,0))}`],tabs:[{nom:'Impayés',cols:['Membre','Mois impayés','Détail',`Montant dû (${DEVISE})`],lig:imp.map(x=>[x.m.nom,x.man.length,x.man.map(mfr).join(', '),x.du]),nums:[3],w:[36,14,70,20]}]};
+ return`<div class="cartes"><div class="carte s"><span>Solde de caisse</span><b class="${E-S<0?'neg':''}">${eur(E-S)}</b></div><div class="carte"><span>Total des entrées</span><b class="pos">${eur(E)}</b></div><div class="carte"><span>Total des sorties</span><b class="neg">${eur(S)}</b></div>
+ <div class="carte"><span>Cotisations perçues</span><b>${eur(somme(ops.filter(estCot)))}</b></div><div class="carte"><span>Membres à jour</span><b>${act-imp.length} / ${act}</b></div><div class="carte"><span>Dépense moyenne par mois</span><b>${eur(S/(ks.length||1))}</b></div></div>
+ <h2>Entrées et sorties par mois</h2>${exports('mens')}${tableau(['Mois','Entrées','Sorties','Solde du mois','Aperçu'],ks.map(k=>[mfr(k),eur(mm[k].e),eur(mm[k].s),eur(mm[k].e-mm[k].s),`<div class="bar"><i class="e" style="width:${mm[k].e/mx*100}%"></i><i class="s" style="width:${mm[k].s/mx*100}%"></i></div>`]))}
+ <h2>Dépenses par motif</h2>${tableau(['Motif','Total','Part des dépenses'],Object.entries(pm).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(k),eur(v),(v/S*100).toFixed(1).replace('.',',')+' %']))}
+ <h2>Cotisations impayées (arriérés cumulés)</h2><p class="note">Pour un mois précis : Consultation › Cotisations du mois.</p>${exports('imp')}${tableau(['Membre','Mois impayés','Détail','Montant dû'],imp.map(x=>[esc(x.m.nom),x.man.length,esc(x.man.map(mfr).join(', ')),eur(x.du)]))}`}
+// Premier écran affiché lorsqu'aucune base n'est encore chargée.
+ // L'utilisateur peut créer une base vide ou importer un classeur Excel reçu.
+function accueil(){return`<div class="accueil"><h2>Trésorerie de la 23&deg; promotion CEDS</h2><p>Les données sont conservées sur cet iPhone ou iPad. Importe ton classeur Excel ou crée une nouvelle trésorerie.</p><button class="p" data-a="ouvrir">Importer un fichier Excel</button><button data-a="creer">Créer une nouvelle trésorerie</button><p><small>Pour partager les données avec un autre appareil, exporte un nouveau fichier Excel puis importe-le sur l’autre appareil.</small></p></div>`}
+// Rafraîchit l'écran après chaque changement de menu ou de données.
+ // Le contenu affiché dépend du menu actuellement sélectionné.
+function rendu(){document.querySelectorAll('nav [data-v]').forEach(b=>b.classList.toggle('on',D&&b.dataset.v===ui.menu));
+ $('#pied').textContent=fh?'Fichier : '+fh.name:'';$('#mobileTools').hidden=!D;
+ titreImp='';$('#contenu').innerHTML=!D?accueil():ui.menu==='maj'?vueMaj():ui.menu==='consult'?vueConsult():vueRecap();
+ $('#entete').innerHTML=titreImp?`<h1>Trésorerie de la 23&deg; promotion CEDS</h1><h2>${esc(titreImp)}</h2><p>Édité le ${dfr(auj())}</p>`:'';
+ if(D&&ui.menu==='consult'&&ui.cs==='mouvements')majConsult()}
+
+/* ---------- ÉVÉNEMENTS ET DÉMARRAGE ----------
+   Les écouteurs ci-dessous réagissent aux clics, changements de champs et choix de fichiers.
+   La dernière fonction (IIFE) recharge les données locales au lancement de l'application.
+*/
+document.addEventListener('input',e=>{const n=e.target.dataset?.f;if(n){ui.f[n]=e.target.value;majConsult()}});
+document.addEventListener('change',e=>{const n=e.target.dataset?.m;if(n){ui[n]=e.target.value;rendu()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.id,s=sections[ui.sous];
+ try{
+ if(a==='ouvrir'){const inp=$('#fichierExcel');inp.value='';inp.click();return}
+ else if(a==='creer'){if(D&&!(await confirmer('Créer une nouvelle trésorerie ? Les données actuelles seront remplacées sur cet appareil. Exporte une copie avant si nécessaire.','Créer')))return;D=defaut();fh={name:'Base locale'};await ecrireFichier();rendu();msg('Nouvelle trésorerie créée ✔')}
+ else if(!D)return;
+ else if(a==='menu'){ui.menu=b.dataset.v;rendu()}
+ else if(a==='sous'){ui.sous=b.dataset.v;rendu()}
+ else if(a==='ajout')s.form();
+ else if(a==='param')formParam();
+ else if(a==='payer')formPaiement({membre:b.dataset.n||'',mois:b.dataset.k||ui.mois||moisCourant()});
+ else if(a==='cs'){ui.cs=b.dataset.v;rendu()}
+ else if(a==='mp'||a==='ms'){ui.mois=ajoutMois(ui.mois||moisCourant(),a==='mp'?-1:1);rendu()}
+ else if(a==='edit')s.form(D[ui.sous].find(x=>x.id===id));
+ else if(a==='sup'){const x=D[ui.sous].find(y=>y.id===id),bl=s.sup(x);if(bl)return msg(bl,1);if(await confirmer(`Supprimer définitivement ${s.nom} ?`,'Supprimer'))modif(()=>D[ui.sous]=D[ui.sous].filter(y=>y.id!==id))}
+ else if(a==='raz'){ui.f={};rendu()}
+ else if(a==='pdf')print();
+ else if(a==='exp')await exporter(b.dataset.src);
+ else if(a==='copie')await enregistrerSous(blobD(),'tresorerie-sauvegarde-'+auj()+'.xlsx');
+ else if(a==='relire'){const d=await lire(await(await fh.getFile()).arrayBuffer());delete d.init;delete d.fusion;D=d;rendu();msg('Données relues depuis le fichier Excel ✔')}
+ else if(a==='restaurer'){const inp=$('#fichierExcel');inp.value='';inp.dataset.mode='restaurer';inp.click();return}
+ }catch(er){if(er.name!=='AbortError')msg(er.message,1)}});
+$('#fichierExcel').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(e.target.dataset.mode==='restaurer'&&D){const nd=await lire(await file.arrayBuffer());delete nd.init;delete nd.fusion;if(await confirmer('Remplacer toutes les données actuelles par celles de « '+file.name+' » ? Exporte une copie avant si nécessaire.','Restaurer')){D=nd;fh={name:file.name};await ecrireFichier();rendu();msg('Données restaurées ✔')}}else await ouvrir(file)}catch(err){msg('Erreur lors de la lecture : '+err.message,1)}finally{e.target.dataset.mode='';e.target.value=''}});
+(async()=>{try{D=await idb('get')||null;if(D)fh={name:'Base locale'}}catch(e){msg('Le stockage local est indisponible : '+e.message,1)}rendu()})();
+// Enregistre le service worker : après le premier chargement en ligne, l'interface reste disponible hors connexion.
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service worker non enregistré',err)));}
+</script>
+</body>
+</html>
