@@ -85,7 +85,7 @@ form label input,form label select,form label textarea{font-weight:400;color:var
 .accueil::before{content:"T";display:grid;place-items:center;width:58px;height:58px;margin:0 auto 14px;border-radius:16px;background:linear-gradient(135deg,#e6c97f,var(--or));color:var(--marine);font:700 30px Georgia,serif}
 .accueil h2{display:block;font-size:26px;margin:0 0 10px}.accueil h2::before{display:none}.accueil p{color:var(--doux)}
 .accueil button{display:block;width:100%;margin:10px 0;padding:13px;font-size:15px}
-@media print{#entete{display:block;border-bottom:2px solid #0f2347;margin-bottom:14px}aside,.barre,.filtres,.onglets,#toast,button{display:none!important}body{display:block;height:auto;background:#fff}main{overflow:visible;padding:0}table,.carte{box-shadow:none}.carte.s{background:#fff;border-color:#999;color:#000}.carte.s span{color:#444}.carte.s b{color:#000!important}h2::before{display:none}tr:nth-child(even) td{background:none}}
+@page{size:auto;margin:12mm}\n@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{display:block!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#111!important}#entete{display:block!important;border-bottom:2px solid #0f2347;margin:0 0 14px;padding-bottom:10px}aside,#mobileTools,.barre,.filtres,.onglets,#toast,button{display:none!important}main{display:block!important;height:auto!important;overflow:visible!important;padding:0!important;margin:0!important}table,.carte{box-shadow:none;break-inside:auto}tr{break-inside:avoid}h2{break-after:avoid} .carte.s{background:#fff;border-color:#999;color:#000}.carte.s span{color:#444}.carte.s b{color:#000!important}h2::before{display:none}tr:nth-child(even) td{background:none}}
 /* Sur téléphone (écran de 760 px ou moins), le menu passe en bas et les cartes/tableaux s'adaptent à la largeur disponible. */
 #mobileTools{display:none}
 #mobileTools[hidden]{display:none!important}
@@ -221,7 +221,7 @@ async function lire(buf){const F=await lireZip(buf),ci={},fe={};
  const lm=t=>{const ix=(...k)=>t.h.findIndex(c=>k.some(x=>nm(c).includes(x))),c={nom:ix('nom'),fn:ix('fonction'),or:ix('entreprise','organisation'),em:ix('mail'),te:ix('phone','tel'),st:ix('statut'),de:ix('entree'),co:ix('cotisation')},vus=new Set();
   return t.r.map(r=>({nom:s(r,c.nom),fonction:s(r,c.fn),organisation:s(r,c.or),email:s(r,c.em),telephone:s(r,c.te),statut:s(r,c.st)||'Actif',dateEntree:dt(r,c.de),cotisation:n(r,c.co)}))
    .filter(m=>{const k=nm(m.nom).replace(/\s+/g,' ');if(!k||vus.has(k))return false;vus.add(k);return true}).map((m,i)=>({id:i+1,...m}))};
- const M=T('Membres'),Mo=T('Motifs'),O=T('Opérations'),src=M||Object.keys(fe).map(k=>T(k)).find(t=>t&&t.h.some(c=>nm(c).includes('nom')));
+ const M=T('Membres'),Mo=T('Motifs'),O=T('Opérations'),Ta=T('Tarifs'),src=M||Object.keys(fe).map(k=>T(k)).find(t=>t&&t.h.some(c=>nm(c).includes('nom')));
  if(!src)throw new Error('Aucune liste de membres trouvée (colonne « Nom et prénom » attendue).');
  const membres=lm(src),P=T('Paramètres'),pf=P&&P.r.find(r=>nm(s(r,0)).includes('fin'));
  return{membres,param:{fin:pf?mo(pf,1):''},init:!(M&&Mo&&O),fusion:src.r.length-membres.length,
@@ -257,12 +257,15 @@ const moisLong=k=>new Date(k+'-15T12:00:00Z').toLocaleDateString('fr-FR',{month:
 const finP=()=>D.param.fin||'',finMois=()=>finP()&&finP()<moisCourant()?finP():moisCourant();
 const premierMois=()=>D.operations.map(o=>o.date).sort()[0]?.slice(0,7)||moisCourant();
 const debutM=m=>(m.dateEntree||'').slice(0,7)||premierMois();
+// Renvoie le tarif en vigueur pour un membre au mois demandé.
+// Le dernier tarif enregistré à cette date remplace le tarif de base de sa fiche.
+const tarifMembre=(m,k)=>{const t=(D.tarifs||[]).filter(x=>x.mois<=k).sort((a,b)=>b.mois.localeCompare(a.mois))[0];return t? t.montant : (m.cotisation||0)};
 const payeM=(nom,k)=>somme(D.operations.filter(o=>estCot(o)&&o.membre===nom&&o.mois===k));
-const doit=(m,k)=>m.statut==='Actif'&&m.cotisation>0&&k>=debutM(m)&&(!finP()||k<=finP());
+const doit=(m,k)=>m.statut==='Actif'&&tarifMembre(m,k)>0&&k>=debutM(m)&&(!finP()||k<=finP());
 // Classe les membres selon qu'ils ont payé ou non leur cotisation pour le mois k.
 function etatMois(k){const paye=[],imp=[];
  D.membres.forEach(m=>{const ops=D.operations.filter(o=>estCot(o)&&o.membre===m.nom&&o.mois===k),v=somme(ops);
-  if(doit(m,k)){if(v>=m.cotisation-.005)paye.push({m,v,ops});else imp.push({m,v,ops,reste:m.cotisation-v})}else if(v>0)paye.push({m,v,ops})});
+  if(doit(m,k)){const du=tarifMembre(m,k);if(v>=du-.005)paye.push({m,v,ops});else imp.push({m,v,ops,reste:du-v})}else if(v>0)paye.push({m,v,ops})});
  return{paye,imp}}
 function exporter(src){const x=EXP[src],ent=[['Trésorerie de la 23&deg; promotion CEDS'],[x.titre],...(x.sous||[]).filter(Boolean).map(s=>[s]),['Édité le '+dfr(auj())],[]];
  return enregistrerSous(classeur(x.tabs.map(t=>[t.nom.replace(/[\\\/?*\[\]:]/g,'-').slice(0,31),[...ent,t.cols,...t.lig],Object.fromEntries(t.nums.map(i=>[i,3])),t.w,ent.length])),x.titre.replace(/[\\\/?*:"<>|]/g,'-')+'.xlsx')}
@@ -271,7 +274,7 @@ function plage(a,b){const r=[];let[y,m]=a.split('-').map(Number);const[y2,m2]=b.
 function msg(t,er){const e=$('#toast');e.textContent=t;e.className='on'+(er?' er':'');clearTimeout(msg.t);msg.t=setTimeout(()=>e.className='',3500)}
 // Prépare une trésorerie vide avec les motifs habituels déjà créés.
  // L'utilisateur peut ensuite modifier ou compléter ces motifs.
-const defaut=()=>({membres:[],operations:[],param:{fin:''},motifs:[['Cotisation mensuelle','Entrée','Oui'],['Don / subvention','Entrée','Non'],['Conférence','Sortie','Non'],['Journée de cohésion','Sortie','Non'],['Sortie diverse','Sortie','Non'],['Université d’été','Sortie','Non']].map((m,i)=>({id:i+1,libelle:m[0],sens:m[1],cotisation:m[2]}))});
+const defaut=()=>({membres:[],operations:[],tarifs:[],param:{fin:''},motifs:[['Cotisation mensuelle','Entrée','Oui'],['Don / subvention','Entrée','Non'],['Conférence','Sortie','Non'],['Journée de cohésion','Sortie','Non'],['Sortie diverse','Sortie','Non'],['Université d’été','Sortie','Non']].map((m,i)=>({id:i+1,libelle:m[0],sens:m[1],cotisation:m[2]}))});
 
 /* ---------- LECTURE ET CRÉATION DU FICHIER EXCEL ----------
    Le classeur utilisé par l'application comporte quatre feuilles :
@@ -286,7 +289,8 @@ const blobD=()=>classeur([
  ['Membres',[['Nom et prénom','Fonction','Entreprise / Organisation','Adresse mail','Téléphone','Statut','Date d’entrée','Cotisation mensuelle'],...D.membres.map(m=>[m.nom,m.fonction,m.organisation,m.email,m.telephone,m.statut,m.dateEntree?{d:m.dateEntree}:'',m.cotisation])],{7:3},[36,50,42,34,20,12,16,22]],
  ['Motifs',[['ID','Libellé','Sens','Cotisation'],...D.motifs.map(m=>[m.id,m.libelle,m.sens,m.cotisation])],{},[8,30,12,14]],
  ['Opérations',[['ID','Date','Type','Motif','Membre','Mois concerné','Montant','Commentaire'],...D.operations.map(o=>[o.id,o.date?{d:o.date}:'',sens(o),o.motif,o.membre,o.mois,o.montant,o.commentaire])],{6:3},[8,14,10,28,36,16,14,40]],
- ['Paramètres',[['Paramètre','Valeur'],['Fin de promotion (AAAA-MM)',D.param?.fin||'']],{},[30,20]]]);
+ ['Paramètres',[['Paramètre','Valeur'],['Fin de promotion (AAAA-MM)',D.param?.fin||'']],{},[30,20]],
+  ['Tarifs',[['ID','Mois d’application','Cotisation mensuelle'],...(D.tarifs||[]).sort((a,b)=>a.mois.localeCompare(b.mois)).map(t=>[t.id,t.mois,t.montant])],{2:3},[8,20,24]]]);
 // Enregistre les données dans le stockage local de l'appareil.
  // Cette fonction n'écrit pas directement dans le fichier Excel d'origine :
  // pour partager les dernières données, utilisez l'export Excel / copie de sauvegarde.
@@ -348,30 +352,59 @@ function formMembre(m){
   const n={id:m?m.id:nid(D.membres),nom,fonction:v.fonction.trim(),organisation:v.organisation.trim(),email:v.email.trim(),telephone:v.telephone.trim(),statut:v.statut,dateEntree:v.dateEntree,cotisation:parseFloat(v.cotisation)||0};
   await modif(()=>{if(m){D.operations.forEach(o=>{if(o.membre===m.nom)o.membre=nom});D.membres[D.membres.findIndex(x=>x.id===m.id)]=n}else D.membres.push(n)})})}
 function formParam(){
- formulaire('Paramètres de cotisation',[{k:'cotisation',l:`Cotisation mensuelle de tous les membres actifs (${DEVISE}) — vide = inchangée`,t:'number',step:'0.01'},
-  {k:'dateEntree',l:'Début des cotisations de tous les membres actifs — vide = inchangé',t:'date'},
-  {k:'fin',l:'Dernier mois de cotisation (sortie de promotion) — vide = pas de fin',t:'month'}],{cotisation:'',dateEntree:'',fin:D.param.fin||''},async v=>{
-  const c=v.cotisation===''?null:parseFloat(v.cotisation);if(c!==null&&!(c>=0))return'Montant invalide.';
-  if(v.fin&&v.dateEntree&&v.fin<v.dateEntree.slice(0,7))return'La fin de promotion précède le début des cotisations.';
-  await modif(()=>{D.param.fin=v.fin;D.membres.forEach(m=>{if(m.statut==='Actif'){if(c!==null)m.cotisation=c;if(v.dateEntree)m.dateEntree=v.dateEntree}})})})}
+  formulaire('Paramètres de cotisation',[
+   {k:'cotisation',l:`Nouveau montant mensuel pour tous les membres actifs (${DEVISE}) — vide = aucun changement`,t:'number',step:'0.01'},
+   {k:'application',l:'Mois à partir duquel le nouveau montant s’applique',t:'month'},
+   {k:'dateEntree',l:'Début des cotisations de tous les membres actifs — vide = inchangé',t:'date'},
+   {k:'fin',l:'Dernier mois de cotisation (sortie de promotion) — vide = pas de fin',t:'month'}
+  ],{cotisation:'',application:moisCourant(),dateEntree:'',fin:D.param.fin||''},async v=>{
+   const c=v.cotisation===''?null:parseFloat(v.cotisation);
+   if(c!==null&&!(c>0))return'Montant invalide : indique un montant supérieur à zéro.';
+   if(c!==null&&!v.application)return'Indique le mois d’application du nouveau tarif.';
+   if(v.fin&&v.application&&v.fin<v.application)return'La fin de promotion précède le mois d’application du tarif.';
+   await modif(()=>{
+    D.param.fin=v.fin;
+    if(c!==null)D.tarifs.push({id:nid(D.tarifs||[]),mois:v.application,montant:c});
+    D.membres.forEach(m=>{if(m.statut==='Actif'&&v.dateEntree)m.dateEntree=v.dateEntree});
+   });
+  });
+}
 // Saisie d'un paiement de cotisation ; un paiement de plusieurs mois crée une ligne par mois.
 function formPaiement(pre={}){
- const mc=D.motifs.find(t=>t.cotisation==='Oui');
- if(!mc)return msg('Aucun motif de cotisation : créez-en un dans Mise à jour › Motifs.',1);
- if(!D.membres.length)return msg('Ajoutez d’abord des membres.',1);
- const reste=(n,k)=>{const m=membre(n);return m?Math.max(0,m.cotisation-payeM(n,k)):''},mois=pre.mois||moisCourant();
- const val={membre:pre.membre||'',mois,nb:1,montant:pre.membre?(reste(pre.membre,mois)||membre(pre.membre)?.cotisation||''):'',date:auj(),commentaire:''};
- const champs=[{k:'membre',l:'Membre',t:'select',o:[{v:'',l:'— Choisir —'},...[...D.membres].sort(parNom).map(m=>m.nom)],r:1},{k:'mois',l:'Premier mois payé',t:'month',r:1},
-  {k:'nb',l:'Nombre de mois payés',t:'number',r:1},{k:'montant',l:`Montant par mois (${DEVISE})`,t:'number',step:'0.01',r:1},{k:'date',l:'Date du paiement',t:'date',r:1},{k:'commentaire',l:'Commentaire',t:'area'}];
- const chg=(el,f)=>{if(['membre','mois'].includes(el.name)&&f.membre.value&&f.mois.value)f.montant.value=reste(f.membre.value,f.mois.value)||membre(f.membre.value).cotisation||''};
- formulaire('Enregistrer un paiement de cotisation',champs,val,async v=>{
-  const nb=parseInt(v.nb),mt=parseFloat(v.montant),m=membre(v.membre);
-  if(!m)return'Choisissez un membre.';if(!v.mois)return'Indiquez le mois.';if(!(nb>=1&&nb<=60))return'Le nombre de mois doit être entre 1 et 60.';
-  if(!(mt>0))return'Le montant doit être supérieur à 0.';if(!v.date)return'Indiquez la date du paiement.';
-  const ms=Array.from({length:nb},(_,i)=>ajoutMois(v.mois,i)),dej=ms.filter(k=>m.cotisation>0&&payeM(m.nom,k)>=m.cotisation-.005);
-  if(dej.length&&!(await confirmer(`Déjà réglé pour : ${dej.map(mfr).join(', ')}. Enregistrer quand même ?`,'Enregistrer')))return'ANNULE';
-  const base=nid(D.operations);
-  await modif(()=>ms.forEach((k,i)=>D.operations.push({id:base+i,date:v.date,motif:mc.libelle,membre:m.nom,mois:k,montant:mt,commentaire:v.commentaire.trim()})))},chg)}
+  const mc=D.motifs.find(t=>t.cotisation==='Oui');
+  if(!mc)return msg('Aucun motif de cotisation : créez-en un dans Mise à jour › Motifs.',1);
+  if(!D.membres.length)return msg('Ajoutez d’abord des membres.',1);
+  const mois=pre.mois||moisCourant();
+  const val={membre:pre.membre||'',mois,montant:'',date:auj(),commentaire:''};
+  const champs=[
+   {k:'membre',l:'Membre',t:'select',o:[{v:'',l:'— Choisir —'},...[...D.membres].sort(parNom).map(m=>m.nom)],r:1},
+   {k:'mois',l:'À partir de quel mois imputer le versement ?',t:'month',r:1},
+   {k:'montant',l:`Montant total versé (${DEVISE})`,t:'number',step:'0.01',r:1},
+   {k:'date',l:'Date du paiement',t:'date',r:1},
+   {k:'commentaire',l:'Commentaire',t:'area'}
+  ];
+  formulaire('Enregistrer un versement de cotisation',champs,val,async v=>{
+   const total=Math.round(parseFloat(v.montant)*100)/100,m=membre(v.membre);
+   if(!m)return'Choisissez un membre.';
+   if(!v.mois)return'Indique le premier mois à régler.';
+   if(!(total>0))return'Le montant total doit être supérieur à zéro.';
+   if(!v.date)return'Indiquez la date du paiement.';
+   let restant=Math.round(total*100)/100,k=v.mois,alloc=[],limite=240;
+   while(restant>0.004&&limite-->0){
+    if(finP()&&k>finP())break;
+    const du=tarifMembre(m,k);
+    if(k>=debutM(m)&&du>0){
+     const deja=payeM(m.nom,k),aRegler=Math.max(0,Math.round((du-deja)*100)/100);
+     if(aRegler>0.004){const part=Math.min(restant,aRegler);alloc.push({mois:k,montant:part});restant=Math.round((restant-part)*100)/100;}
+    }
+    k=ajoutMois(k,1);
+   }
+   if(!alloc.length)return'Aucune échéance à régler à partir de ce mois. Vérifie le début, le tarif et la fin de cotisation.';
+   if(restant>0.004&&!(await confirmer(`Le versement couvre les échéances jusqu’à ${mfr(alloc[alloc.length-1].mois)}. Il restera ${eur(restant)} non affecté. Enregistrer uniquement la partie affectée ?`,'Enregistrer la partie affectée')))return'ANNULE';
+   const base=nid(D.operations);
+   await modif(()=>alloc.forEach((x,i)=>D.operations.push({id:base+i,date:v.date,motif:mc.libelle,membre:m.nom,mois:x.mois,montant:x.montant,commentaire:v.commentaire.trim()})));
+  });
+}
 function formMotif(t){
  formulaire(t?'Modifier le motif':'Nouveau motif',[{k:'libelle',l:'Libellé',r:1},{k:'sens',l:'Sens',t:'select',o:['Entrée','Sortie']},{k:'cotisation',l:'Motif de cotisation mensuelle ?',t:'select',o:['Non','Oui']}],t||{sens:'Sortie',cotisation:'Non'},async v=>{
   const lib=v.libelle.trim();if(!lib)return'Le libellé est obligatoire.';
@@ -407,15 +440,15 @@ function vueMois(){const k=ui.mois||(ui.mois=moisCourant()),{paye,imp}=etatMois(
  return`<div class="filtres"><label>Mois<input type="month" data-m="mois" value="${k}"></label><button data-a="mp">◀ Précédent</button><button data-a="ms">Suivant ▶</button><button class="p" data-a="payer" data-k="${k}">Enregistrer un paiement</button></div>
  ${tot?'':'<p class="note">Aucun membre ne doit de cotisation ce mois-ci (cotisation à 0, mois hors période ou membre non actif). Renseignez-la dans Mise à jour › Membres › « Paramètres de cotisation… ».</p>'}
  <div class="cartes"><div class="carte s"><span>Impayés du mois</span><b class="${imp.length?'neg':'pos'}">${imp.length} / ${tot}</b></div><div class="carte"><span>Ont payé</span><b class="pos">${paye.length}</b></div><div class="carte"><span>Encaissé</span><b>${eur(enc)}</b></div><div class="carte"><span>Reste à percevoir</span><b class="neg">${eur(reste)}</b></div></div>${exports('mois')}
- <h2>Impayés — ${esc(moisLong(k))} (${imp.length})</h2>${tableau(['Membre','Entreprise / Organisation','Déjà versé','Reste dû',''],imp.map(x=>[esc(x.m.nom),esc(x.m.organisation),eur(x.v),eur(x.reste),`<button data-a="payer" data-n="${esc(x.m.nom)}" data-k="${k}">Enregistrer le paiement</button>`]))}
- <h2>Ont payé (${paye.length})</h2>${tableau(['Membre','Entreprise / Organisation','Date(s) de paiement','Montant versé'],paye.map(x=>[esc(x.m.nom),esc(x.m.organisation),esc(dates(x)),eur(x.v)]))}`}
+ <h2>Membres n’ayant pas réglé intégralement — ${esc(moisLong(k))} (${imp.length})</h2>${tableau(['Membre','Entreprise / Organisation','Déjà versé','Reste dû',''],imp.map(x=>[esc(x.m.nom),esc(x.m.organisation),eur(x.v),eur(x.reste),`<button data-a="payer" data-n="${esc(x.m.nom)}" data-k="${k}">Enregistrer le paiement</button>`]))}
+ <h2>Membres à jour (${paye.length})</h2>${tableau(['Membre','Entreprise / Organisation','Date(s) de paiement','Montant versé'],paye.map(x=>[esc(x.m.nom),esc(x.m.organisation),esc(dates(x)),eur(x.v)]))}`}
 function vueHisto(){const f=ui.hm||'',m=membre(f);
  const sel=`<div class="filtres"><label>Membre<select data-m="hm"><option value="">— Choisir —</option>${[...D.membres].sort(parNom).map(x=>`<option value="${esc(x.nom)}"${x.nom===f?' selected':''}>${esc(x.nom)}</option>`).join('')}</select></label>${m?`<button class="p" data-a="payer" data-n="${esc(m.nom)}" data-k="${moisCourant()}">Enregistrer un paiement</button>`:''}</div>`;
  titreImp='Historique des cotisations'+(m?' — '+m.nom:'');
  if(!m)return sel+'<div class="vide">Choisissez un membre pour voir l’historique complet de ses cotisations.</div>';
  const fin=finMois(),deb=debutM(m),os=D.operations.filter(o=>estCot(o)&&o.membre===m.nom);
  const ks=[...new Set([...plage(deb,fin),...os.map(o=>o.mois).filter(Boolean)])].sort().reverse();let vers=0,du=0,arr=0;
- const lig=ks.map(k=>{const o2=os.filter(o=>o.mois===k),v=somme(o2),dd=m.cotisation>0&&k>=deb&&k<=fin?m.cotisation:0,rs=Math.max(0,dd-v);vers+=v;du+=dd;arr+=rs;
+ const lig=ks.map(k=>{const o2=os.filter(o=>o.mois===k),v=somme(o2),dd=tarifMembre(m,k)>0&&k>=deb&&k<=fin?tarifMembre(m,k):0,rs=Math.max(0,dd-v);vers+=v;du+=dd;arr+=rs;
   return[mfr(k),v>0&&rs<.005?'Payé':v>0?'Partiel':dd>0?'Impayé':'—',dd,v,rs,[...new Set(o2.map(o=>dfr(o.date)))].join(', ')]});
  EXP.histo={titre:titreImp,sous:[[m.fonction,m.organisation].filter(Boolean).join(' — '),`Statut : ${m.statut} — cotisation mensuelle : ${eur(m.cotisation)}${finP()?` — fin de promotion : ${moisLong(finP())}`:''}`,`Total versé : ${eur(vers)} — Total dû à ce jour : ${eur(du)} — Reste à payer : ${eur(arr)}`],
   tabs:[{nom:'Historique',cols:['Mois','Statut',`Dû (${DEVISE})`,`Versé (${DEVISE})`,`Reste (${DEVISE})`,'Date(s) de paiement'],lig,nums:[2,3,4],w:[14,12,16,16,16,34]}]};
@@ -486,14 +519,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='edit')s.form(D[ui.sous].find(x=>x.id===id));
  else if(a==='sup'){const x=D[ui.sous].find(y=>y.id===id),bl=s.sup(x);if(bl)return msg(bl,1);if(await confirmer(`Supprimer définitivement ${s.nom} ?`,'Supprimer'))modif(()=>D[ui.sous]=D[ui.sous].filter(y=>y.id!==id))}
  else if(a==='raz'){ui.f={};rendu()}
- else if(a==='pdf')print();
+ else if(a==='pdf'){try{window.print()}catch(err){msg('Impression indisponible ici. Ouvre l’application dans Safari puis utilise Partager > Imprimer.',1)}}
  else if(a==='exp')await exporter(b.dataset.src);
  else if(a==='copie')await enregistrerSous(blobD(),'tresorerie-sauvegarde-'+auj()+'.xlsx');
  else if(a==='relire'){const d=await lire(await(await fh.getFile()).arrayBuffer());delete d.init;delete d.fusion;D=d;rendu();msg('Données relues depuis le fichier Excel ✔')}
  else if(a==='restaurer'){const inp=$('#fichierExcel');inp.value='';inp.dataset.mode='restaurer';inp.click();return}
  }catch(er){if(er.name!=='AbortError')msg(er.message,1)}});
 $('#fichierExcel').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(e.target.dataset.mode==='restaurer'&&D){const nd=await lire(await file.arrayBuffer());delete nd.init;delete nd.fusion;if(await confirmer('Remplacer toutes les données actuelles par celles de « '+file.name+' » ? Exporte une copie avant si nécessaire.','Restaurer')){D=nd;fh={name:file.name};await ecrireFichier();rendu();msg('Données restaurées ✔')}}else await ouvrir(file)}catch(err){msg('Erreur lors de la lecture : '+err.message,1)}finally{e.target.dataset.mode='';e.target.value=''}});
-(async()=>{try{D=await idb('get')||null;if(D)fh={name:'Base locale'}}catch(e){msg('Le stockage local est indisponible : '+e.message,1)}rendu()})();
+(async()=>{try{D=await idb('get')||null;if(D){D.tarifs=D.tarifs||[];D.param=D.param||{fin:''};fh={name:'Base locale'}}}catch(e){msg('Le stockage local est indisponible : '+e.message,1)}rendu()})();
 // Enregistre le service worker : après le premier chargement en ligne, l'interface reste disponible hors connexion.
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service worker non enregistré',err)));}
 </script>
