@@ -224,7 +224,7 @@ async function lire(buf){const F=await lireZip(buf),ci={},fe={};
  const M=T('Membres'),Mo=T('Motifs'),O=T('Opérations'),Ta=T('Tarifs'),src=M||Object.keys(fe).map(k=>T(k)).find(t=>t&&t.h.some(c=>nm(c).includes('nom')));
  if(!src)throw new Error('Aucune liste de membres trouvée (colonne « Nom et prénom » attendue).');
  const membres=lm(src),P=T('Paramètres'),pf=P&&P.r.find(r=>nm(s(r,0)).includes('fin'));
- return{membres,param:{fin:pf?mo(pf,1):''},init:!(M&&Mo&&O),fusion:src.r.length-membres.length,
+ return{membres,param:{fin:pf?mo(pf,1):''},tarifs:Ta?ids(Ta.r.map(r=>({id:n(r,0),mois:mo(r,1),montant:n(r,2)})).filter(t=>t.mois&&t.montant>0)):[],init:!(M&&Mo&&O),fusion:src.r.length-membres.length,
   motifs:Mo?ids(Mo.r.map(r=>({id:n(r,0),libelle:s(r,1),sens:s(r,2)==='Entrée'?'Entrée':'Sortie',cotisation:s(r,3)==='Oui'?'Oui':'Non'}))):defaut().motifs,
   operations:O?ids(O.r.map(r=>({id:n(r,0),date:dt(r,1),motif:s(r,3),membre:s(r,4),mois:mo(r,5),montant:n(r,6),commentaire:s(r,7)}))):[]}}
 /* FIN DE LA PARTIE TECHNIQUE EXCEL.
@@ -255,7 +255,7 @@ const parNom=(a,b)=>a.nom.localeCompare(b.nom,'fr');
 const ajoutMois=(k,n)=>{const[y,m]=k.split('-').map(Number),t=y*12+m-1+n;return`${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}`};
 const moisLong=k=>new Date(k+'-15T12:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
 const finP=()=>D.param.fin||'',finMois=()=>finP()&&finP()<moisCourant()?finP():moisCourant();
-const premierMois=()=>D.operations.map(o=>o.date).sort()[0]?.slice(0,7)||moisCourant();
+const premierMois=()=>D.operations.filter(estCot).map(o=>o.mois||o.date).filter(Boolean).sort()[0]?.slice(0,7)||moisCourant();
 const debutM=m=>(m.dateEntree||'').slice(0,7)||premierMois();
 // Renvoie le tarif en vigueur pour un membre au mois demandé.
 // Le dernier tarif enregistré à cette date remplace le tarif de base de sa fiche.
@@ -299,11 +299,11 @@ const blobD=()=>classeur([
 const idb=(mode,val)=>new Promise((ok,ko)=>{const req=indexedDB.open('tresorerie-pwa',1);req.onupgradeneeded=()=>req.result.createObjectStore('donnees');req.onerror=()=>ko(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('donnees',mode==='get'?'readonly':'readwrite'),store=tx.objectStore('donnees'),q=mode==='get'?store.get('base'):store.put(val,'base');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error);tx.oncomplete=()=>db.close()}});
 async function ecrireFichier(){await idb('put',D)}
 async function enregistrerSous(blob,nom){try{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nom;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Export prêt : retrouve le fichier dans Téléchargements ou Fichiers.')}catch(e){msg('Export impossible : '+e.message,1)}}
-async function ouvrir(file){const d=await lire(await file.arrayBuffer()),init=d.init;delete d.init;delete d.fusion;if(init&&!(await confirmer(`Ce fichier contient une liste de ${d.membres.length} membres. Créer la base de trésorerie à partir de cette liste ?`,'Créer la base')))return;D=d;fh={name:file.name};await ecrireFichier();rendu();msg('Classeur importé et données sauvegardées sur cet appareil ✔')}
+async function ouvrir(file){const d=await lire(await file.arrayBuffer()),init=d.init;delete d.init;delete d.fusion;if(init&&!(await confirmer(`Ce fichier contient une liste de ${d.membres.length} membres. Créer la base de trésorerie à partir de cette liste ?`,'Créer la base')))return;D=d;D.tarifs=D.tarifs||[];D.param=D.param||{fin:''};fh={name:file.name};await ecrireFichier();rendu();msg('Classeur importé et données sauvegardées sur cet appareil ✔')}
 // Point de passage utilisé par les formulaires pour modifier les données.
  // Une copie est conservée avant modification : si la sauvegarde locale échoue,
  // l'application revient aux anciennes données.
-async function modif(fn){const avant=structuredClone(D);fn();try{await ecrireFichier();msg('Données sauvegardées sur cet appareil ✔')}catch(e){D=avant;msg('Non enregistré : fermez le fichier dans Excel puis réessayez. ('+e.message+')',1)}rendu()}
+async function modif(fn){const avant=structuredClone(D);try{D.tarifs=D.tarifs||[];D.param=D.param||{fin:''};fn();await ecrireFichier();msg('Données sauvegardées sur cet appareil ✔')}catch(e){D=avant;msg('Enregistrement impossible : '+e.message,1);throw e}rendu()}
 
 /* ---------- FENÊTRES ET FORMULAIRES ----------
    Les formulaires sont construits à la demande dans une fenêtre modale.
@@ -361,24 +361,24 @@ function formParam(){
    const c=v.cotisation===''?null:parseFloat(v.cotisation);
    if(c!==null&&!(c>0))return'Montant invalide : indique un montant supérieur à zéro.';
    if(c!==null&&!v.application)return'Indique le mois d’application du nouveau tarif.';
-   if(v.fin&&v.application&&v.fin<v.application)return'La fin de promotion précède le mois d’application du tarif.';
+   if(c!==null&&v.fin&&v.application&&v.fin<v.application)return'La fin de promotion précède le mois d’application du tarif.';
    await modif(()=>{
+    D.tarifs=D.tarifs||[];
+    D.param=D.param||{fin:''};
     D.param.fin=v.fin;
-    if(c!==null)D.tarifs.push({id:nid(D.tarifs||[]),mois:v.application,montant:c});
+    if(c!==null){const existant=D.tarifs.find(t=>t.mois===v.application);if(existant)existant.montant=c;else D.tarifs.push({id:nid(D.tarifs),mois:v.application,montant:c});}
     D.membres.forEach(m=>{if(m.statut==='Actif'&&v.dateEntree)m.dateEntree=v.dateEntree});
    });
   });
 }
-// Saisie d'un paiement de cotisation ; un paiement de plusieurs mois crée une ligne par mois.
+// Enregistre un versement global et l'affecte automatiquement aux premières échéances impayées.
 function formPaiement(pre={}){
   const mc=D.motifs.find(t=>t.cotisation==='Oui');
   if(!mc)return msg('Aucun motif de cotisation : créez-en un dans Mise à jour › Motifs.',1);
   if(!D.membres.length)return msg('Ajoutez d’abord des membres.',1);
-  const mois=pre.mois||moisCourant();
-  const val={membre:pre.membre||'',mois,montant:'',date:auj(),commentaire:''};
+  const val={membre:pre.membre||'',montant:'',date:auj(),commentaire:''};
   const champs=[
    {k:'membre',l:'Membre',t:'select',o:[{v:'',l:'— Choisir —'},...[...D.membres].sort(parNom).map(m=>m.nom)],r:1},
-   {k:'mois',l:'À partir de quel mois imputer le versement ?',t:'month',r:1},
    {k:'montant',l:`Montant total versé (${DEVISE})`,t:'number',step:'0.01',r:1},
    {k:'date',l:'Date du paiement',t:'date',r:1},
    {k:'commentaire',l:'Commentaire',t:'area'}
@@ -386,21 +386,21 @@ function formPaiement(pre={}){
   formulaire('Enregistrer un versement de cotisation',champs,val,async v=>{
    const total=Math.round(parseFloat(v.montant)*100)/100,m=membre(v.membre);
    if(!m)return'Choisissez un membre.';
-   if(!v.mois)return'Indique le premier mois à régler.';
    if(!(total>0))return'Le montant total doit être supérieur à zéro.';
    if(!v.date)return'Indiquez la date du paiement.';
-   let restant=Math.round(total*100)/100,k=v.mois,alloc=[],limite=240;
+   // Commence au premier mois d'adhésion et saute automatiquement les mois déjà soldés.
+   let restant=total,k=debutM(m),alloc=[],limite=240;
    while(restant>0.004&&limite-->0){
     if(finP()&&k>finP())break;
-    const du=tarifMembre(m,k);
-    if(k>=debutM(m)&&du>0){
+    const du=doit(m,k)?tarifMembre(m,k):0;
+    if(du>0){
      const deja=payeM(m.nom,k),aRegler=Math.max(0,Math.round((du-deja)*100)/100);
      if(aRegler>0.004){const part=Math.min(restant,aRegler);alloc.push({mois:k,montant:part});restant=Math.round((restant-part)*100)/100;}
     }
     k=ajoutMois(k,1);
    }
-   if(!alloc.length)return'Aucune échéance à régler à partir de ce mois. Vérifie le début, le tarif et la fin de cotisation.';
-   if(restant>0.004&&!(await confirmer(`Le versement couvre les échéances jusqu’à ${mfr(alloc[alloc.length-1].mois)}. Il restera ${eur(restant)} non affecté. Enregistrer uniquement la partie affectée ?`,'Enregistrer la partie affectée')))return'ANNULE';
+   if(!alloc.length)return'Aucune échéance impayée à régler. Vérifie le début et la fin des cotisations.';
+   if(restant>0.004&&!(await confirmer(`Les échéances ont été réglées jusqu’à ${mfr(alloc[alloc.length-1].mois)}. Le solde non affecté est de ${eur(restant)}. Enregistrer uniquement la partie affectée ?`,'Enregistrer la partie affectée')))return'ANNULE';
    const base=nid(D.operations);
    await modif(()=>alloc.forEach((x,i)=>D.operations.push({id:base+i,date:v.date,motif:mc.libelle,membre:m.nom,mois:x.mois,montant:x.montant,commentaire:v.commentaire.trim()})));
   });
@@ -525,7 +525,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]')
  else if(a==='relire'){const d=await lire(await(await fh.getFile()).arrayBuffer());delete d.init;delete d.fusion;D=d;rendu();msg('Données relues depuis le fichier Excel ✔')}
  else if(a==='restaurer'){const inp=$('#fichierExcel');inp.value='';inp.dataset.mode='restaurer';inp.click();return}
  }catch(er){if(er.name!=='AbortError')msg(er.message,1)}});
-$('#fichierExcel').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(e.target.dataset.mode==='restaurer'&&D){const nd=await lire(await file.arrayBuffer());delete nd.init;delete nd.fusion;if(await confirmer('Remplacer toutes les données actuelles par celles de « '+file.name+' » ? Exporte une copie avant si nécessaire.','Restaurer')){D=nd;fh={name:file.name};await ecrireFichier();rendu();msg('Données restaurées ✔')}}else await ouvrir(file)}catch(err){msg('Erreur lors de la lecture : '+err.message,1)}finally{e.target.dataset.mode='';e.target.value=''}});
+$('#fichierExcel').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(e.target.dataset.mode==='restaurer'&&D){const nd=await lire(await file.arrayBuffer());delete nd.init;delete nd.fusion;if(await confirmer('Remplacer toutes les données actuelles par celles de « '+file.name+' » ? Exporte une copie avant si nécessaire.','Restaurer')){D=nd;D.tarifs=D.tarifs||[];D.param=D.param||{fin:''};fh={name:file.name};await ecrireFichier();rendu();msg('Données restaurées ✔')}}else await ouvrir(file)}catch(err){msg('Erreur lors de la lecture : '+err.message,1)}finally{e.target.dataset.mode='';e.target.value=''}});
 (async()=>{try{D=await idb('get')||null;if(D){D.tarifs=D.tarifs||[];D.param=D.param||{fin:''};fh={name:'Base locale'}}}catch(e){msg('Le stockage local est indisponible : '+e.message,1)}rendu()})();
 // Enregistre le service worker : après le premier chargement en ligne, l'interface reste disponible hors connexion.
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Service worker non enregistré',err)));}
