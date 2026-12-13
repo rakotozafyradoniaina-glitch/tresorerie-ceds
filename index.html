@@ -375,7 +375,8 @@ const dfr=d=>d?d.split('-').reverse().join('/'):'',mfr=m=>m?m.split('-').reverse
 const somme=l=>l.reduce((s,o)=>s+o.montant,0),nid=l=>Math.max(0,...l.map(x=>x.id))+1;
 const membre=n=>D.membres.find(m=>m.nom===n);
 const motif=l=>D.motifs.find(m=>m.libelle===l),sens=o=>(motif(o.motif)||{}).sens||'Sortie',estCot=o=>(motif(o.motif)||{}).cotisation==='Oui';
-const auj=()=>new Date().toISOString().slice(0,10),moisCourant=()=>auj().slice(0,7);
+// Date locale de l'appareil : évite le décalage UTC qui peut changer le jour sur iPad/iPhone.
+const auj=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`},moisCourant=()=>auj().slice(0,7);
 const parNom=(a,b)=>a.nom.localeCompare(b.nom,'fr');
 const ajoutMois=(k,n)=>{const[y,m]=k.split('-').map(Number),t=y*12+m-1+n;return`${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}`};
 const moisLong=k=>new Date(k+'-15T12:00:00Z').toLocaleDateString('fr-FR',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -423,7 +424,20 @@ const blobD=()=>classeur([
 // L'export Excel crée un fichier à partager ; il ne remplace pas automatiquement un fichier existant.
 const idb=(mode,val)=>new Promise((ok,ko)=>{const req=indexedDB.open('tresorerie-pwa',1);req.onupgradeneeded=()=>req.result.createObjectStore('donnees');req.onerror=()=>ko(req.error);req.onsuccess=()=>{const db=req.result,tx=db.transaction('donnees',mode==='get'?'readonly':'readwrite'),store=tx.objectStore('donnees'),q=mode==='get'?store.get('base'):store.put(val,'base');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error);tx.oncomplete=()=>db.close()}});
 async function ecrireFichier(){await idb('put',D)}
-async function enregistrerSous(blob,nom){try{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nom;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);msg('Export prêt : retrouve le fichier dans Téléchargements ou Fichiers.')}catch(e){msg('Export impossible : '+e.message,1)}}
+async function enregistrerSous(blob,nom){
+ try{
+  // Sur iPad/iPhone, ouvrir directement la feuille de partage iOS permet
+  // de choisir « Enregistrer dans Fichiers », même sans connexion Internet.
+  const fichier=new File([blob],nom,{type:blob.type||'application/octet-stream'});
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[fichier]})){
+   try{await navigator.share({files:[fichier],title:nom});msg('Fichier prêt à être enregistré ou partagé ✔');return}
+   catch(e){if(e.name==='AbortError')return;throw e}
+  }
+  // Sur les navigateurs sans partage de fichiers, téléchargement classique.
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nom;a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  msg('Export prêt : retrouve le fichier dans Téléchargements ou Fichiers.');
+ }catch(e){msg('Export impossible : '+e.message,1)}
+}
 async function ouvrir(file){const d=await lire(await file.arrayBuffer()),init=d.init;delete d.init;delete d.fusion;if(init&&!(await confirmer(`Ce fichier contient une liste de ${d.membres.length} membres. Créer la base de trésorerie à partir de cette liste ?`,'Créer la base')))return;D=d;D.tarifs=D.tarifs||[];D.param=D.param||{fin:''};fh={name:file.name};await ecrireFichier();rendu();msg('Classeur importé et données sauvegardées sur cet appareil ✔')}
 // Point de passage utilisé par les formulaires pour modifier les données.
  // Une copie est conservée avant modification : si la sauvegarde locale échoue,
@@ -594,24 +608,55 @@ function majConsult(){const L=filtrer(),E=somme(L.filter(o=>sens(o)==='Entrée')
  $('#res').innerHTML=`<div class="cartes"><div class="carte"><span>Entrées</span><b class="pos">${eur(E)}</b></div><div class="carte"><span>Sorties</span><b class="neg">${eur(S)}</b></div><div class="carte s"><span>Solde de la sélection</span><b>${eur(E-S)}</b></div><div class="carte"><span>Opérations</span><b>${L.length}</b></div></div>${exports('cons')}${tableau(cols,lig.map(l=>l.map((c,i)=>i===5?eur(c):esc(c))))}`}
 // Calcule les mois de cotisation non réglés pour chaque membre actif.
  // Le résultat sert à l'écran de récapitulation et à l'export des impayés.
-function impayes(){const cm=finMois(),d0=D.operations.map(o=>o.date).sort()[0]?.slice(0,7)||cm,r=[];
- D.membres.filter(m=>m.statut==='Actif'&&m.cotisation>0).forEach(m=>{const p={};D.operations.filter(o=>estCot(o)&&o.membre===m.nom).forEach(o=>p[o.mois]=(p[o.mois]||0)+o.montant);
-  const man=plage((m.dateEntree||'').slice(0,7)||d0,cm).filter(k=>(p[k]||0)<m.cotisation-.005);if(man.length)r.push({m,man,du:man.reduce((s,k)=>s+m.cotisation-(p[k]||0),0)})});
- return r.sort((a,b)=>b.du-a.du)}
+function impayes(){
+ const cm=finMois(),au=auj(),r=[];
+ // Les échéances sont calculées mois par mois avec le tarif qui était
+ // effectivement en vigueur à cette date. Les opérations futures sont ignorées.
+ D.membres.filter(m=>m.statut==='Actif').forEach(m=>{
+  const debut=debutM(m);if(!debut||debut>cm)return;
+  const paiements={};
+  D.operations.filter(o=>estCot(o)&&o.membre===m.nom&&o.date<=au&&o.mois).forEach(o=>paiements[o.mois]=(paiements[o.mois]||0)+o.montant);
+  const man=[],detail=[];let duTotal=0;
+  plage(debut,cm).filter(k=>doit(m,k)).forEach(k=>{
+   const du=tarifMembre(m,k),verse=paiements[k]||0,reste=Math.max(0,du-verse);
+   if(reste>0.005){man.push(k);detail.push({mois:k,du,verse,reste});duTotal+=reste}
+  });
+  if(man.length)r.push({m,man,detail,du:duTotal});
+ });
+ return r.sort((a,b)=>b.du-a.du)
+}
 // Calcule les totaux de caisse, les entrées/sorties par mois,
  // les dépenses par motif et les arriérés de cotisations.
-function vueRecap(){titreImp='Récapitulation de la trésorerie';const ops=D.operations,ent=ops.filter(o=>sens(o)==='Entrée'),sor=ops.filter(o=>sens(o)==='Sortie'),E=somme(ent),S=somme(sor),mm={};
+function vueRecap(){
+ titreImp='Récapitulation de la trésorerie';
+ const au=auj(),moisAu=au.slice(0,7),ops=D.operations.filter(o=>o.date&&o.date<=au);
+ const ent=ops.filter(o=>sens(o)==='Entrée'),sor=ops.filter(o=>sens(o)==='Sortie');
+ const E=somme(ent),S=somme(sor),cot=somme(ops.filter(estCot)),mm={};
  ops.forEach(o=>{const k=o.date.slice(0,7);(mm[k]??={e:0,s:0})[sens(o)==='Entrée'?'e':'s']+=o.montant});
  const ks=Object.keys(mm).sort().reverse(),mx=Math.max(1,...ks.flatMap(k=>[mm[k].e,mm[k].s]));
- EXP.mens={titre:'Récapitulatif mensuel',sous:[`Solde de caisse : ${eur(E-S)}`],tabs:[{nom:'Mensuel',cols:['Mois',`Entrées (${DEVISE})`,`Sorties (${DEVISE})`,`Solde (${DEVISE})`],lig:ks.map(k=>[mfr(k),mm[k].e,mm[k].s,mm[k].e-mm[k].s]),nums:[1,2,3],w:[14,20,20,20]}]};
+ // Moyenne sur chaque mois civil écoulé depuis la première opération jusqu'au mois actuel.
+ const debutOps=ops.map(o=>o.date.slice(0,7)).filter(Boolean).sort()[0];
+ const nbMois=debutOps?plage(debutOps,moisAu).length:0,moyenne=nbMois?S/nbMois:0;
  const pm={};sor.forEach(o=>pm[o.motif]=(pm[o.motif]||0)+o.montant);
- const imp=impayes(),act=D.membres.filter(m=>m.statut==='Actif').length;
- EXP.imp={titre:'Cotisations impayées (arriérés cumulés)',sous:[`Situation arrêtée à ${moisLong(finMois())}`,`Total dû : ${eur(imp.reduce((s,x)=>s+x.du,0))}`],tabs:[{nom:'Impayés',cols:['Membre','Mois impayés','Détail',`Montant dû (${DEVISE})`],lig:imp.map(x=>[x.m.nom,x.man.length,x.man.map(mfr).join(', '),x.du]),nums:[3],w:[36,14,70,20]}]};
- return`<div class="cartes"><div class="carte s"><span>Solde de caisse</span><b class="${E-S<0?'neg':''}">${eur(E-S)}</b></div><div class="carte"><span>Total des entrées</span><b class="pos">${eur(E)}</b></div><div class="carte"><span>Total des sorties</span><b class="neg">${eur(S)}</b></div>
- <div class="carte"><span>Cotisations perçues</span><b>${eur(somme(ops.filter(estCot)))}</b></div><div class="carte"><span>Membres à jour</span><b>${act-imp.length} / ${act}</b></div><div class="carte"><span>Dépense moyenne par mois</span><b>${eur(S/(ks.length||1))}</b></div></div>
+ const imp=impayes(),actifs=D.membres.filter(m=>m.statut==='Actif'),act=actifs.length;
+ const nbAJour=Math.max(0,act-imp.length);
+ const arrieres=imp.reduce((s,x)=>s+x.du,0);
+ EXP.mens={titre:'Récapitulatif mensuel',sous:[`Situation arrêtée au ${dfr(au)}`,`Solde de caisse : ${eur(E-S)}`],tabs:[{nom:'Mensuel',cols:['Mois',`Entrées (${DEVISE})`,`Sorties (${DEVISE})`,`Solde (${DEVISE})`],lig:ks.map(k=>[mfr(k),mm[k].e,mm[k].s,mm[k].e-mm[k].s]),nums:[1,2,3],w:[14,20,20,20]}]};
+ EXP.imp={titre:'Cotisations impayées (arriérés cumulés)',sous:[`Situation arrêtée à ${moisLong(finMois())}`,`Total dû : ${eur(arrieres)}`],tabs:[{nom:'Impayés',cols:['Membre','Mois impayés','Détail',`Montant dû (${DEVISE})`],lig:imp.map(x=>[x.m.nom,x.man.length,x.man.map(mfr).join(', '),x.du]),nums:[3],w:[36,14,70,20]}]};
+ return`<div class="note">Situation cumulée arrêtée au ${dfr(au)}</div>
+ <div class="cartes">
+ <div class="carte s"><span>Solde de caisse</span><b class="${E-S<0?'neg':''}">${eur(E-S)}</b></div>
+ <div class="carte"><span>Total des entrées</span><b class="pos">${eur(E)}</b></div>
+ <div class="carte"><span>Total des sorties</span><b class="neg">${eur(S)}</b></div>
+ <div class="carte"><span>Cotisations perçues</span><b>${eur(cot)}</b></div>
+ <div class="carte"><span>Membres à jour</span><b>${nbAJour} / ${act}</b></div>
+ <div class="carte"><span>Dépense moyenne par mois</span><b>${eur(moyenne)}</b></div>
+ <div class="carte"><span>Cotisations impayées (arriérés cumulés)</span><b class="neg">${eur(arrieres)}</b></div>
+ </div>
  <h2>Entrées et sorties par mois</h2>${exports('mens')}${tableau(['Mois','Entrées','Sorties','Solde du mois','Aperçu'],ks.map(k=>[mfr(k),eur(mm[k].e),eur(mm[k].s),eur(mm[k].e-mm[k].s),`<div class="bar"><i class="e" style="width:${mm[k].e/mx*100}%"></i><i class="s" style="width:${mm[k].s/mx*100}%"></i></div>`]))}
- <h2>Dépenses par motif</h2>${tableau(['Motif','Total','Part des dépenses'],Object.entries(pm).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(k),eur(v),(v/S*100).toFixed(1).replace('.',',')+' %']))}
- <h2>Cotisations impayées (arriérés cumulés)</h2><p class="note">Pour un mois précis : Consultation › Cotisations du mois.</p>${exports('imp')}${tableau(['Membre','Mois impayés','Détail','Montant dû'],imp.map(x=>[esc(x.m.nom),x.man.length,esc(x.man.map(mfr).join(', ')),eur(x.du)]))}`}
+ <h2>Dépenses par motif</h2>${tableau(['Motif','Total','Part des dépenses'],Object.entries(pm).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[esc(k),eur(v),S?(v/S*100).toFixed(1).replace('.',',')+' %':'0 %']))}
+ <h2>Cotisations impayées (arriérés cumulés)</h2><p class="note">Pour un mois précis : Consultation › Cotisations du mois.</p>${exports('imp')}${tableau(['Membre','Mois impayés','Détail','Montant dû'],imp.map(x=>[esc(x.m.nom),x.man.length,esc(x.man.map(mfr).join(', ')),eur(x.du)]))}`
+}
 // Premier écran affiché lorsqu'aucune base n'est encore chargée.
  // L'utilisateur peut créer une base vide ou importer un classeur Excel reçu.
 function accueil(){return`<div class="accueil"><h2>Trésorerie de la 23&deg; promotion CEDS</h2><p>Les données sont conservées sur cet iPhone ou iPad. Importe ton classeur Excel ou crée une nouvelle trésorerie.</p><button class="p" data-a="ouvrir">Importer un fichier Excel</button><button data-a="creer">Créer une nouvelle trésorerie</button><p><small>Pour partager les données avec un autre appareil, exporte un nouveau fichier Excel puis importe-le sur l’autre appareil.</small></p></div>`}
